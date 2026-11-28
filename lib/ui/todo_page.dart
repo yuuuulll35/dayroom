@@ -58,9 +58,24 @@ class _TodoPageState extends State<TodoPage> {
               decoration: InputDecoration(
                 hintText: '새로운 할 일',
                 counterText: '',
-                prefixIcon: const Icon(Icons.add, size: 20, color: muted),
-                prefixIconConstraints: const BoxConstraints(minWidth: 36),
-                suffixIcon: TextButton(onPressed: _add, child: const Text('추가')),
+                prefixIcon: const SizedBox(
+                  width: 34,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Icon(Icons.add, size: 20, color: muted),
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(minWidth: 34),
+                suffixIcon: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.only(left: 12),
+                    minimumSize: const Size(0, 40),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: _add,
+                  child: const Text('추가'),
+                ),
+                suffixIconConstraints: const BoxConstraints(minWidth: 0),
               ),
             ),
             if (store.todos.isEmpty)

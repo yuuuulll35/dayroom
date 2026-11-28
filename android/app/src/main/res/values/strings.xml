@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_room_desc">방 하나의 배경과 디데이. 누르면 캐릭터가 말하고, 한 번 더 누르면 방이 열려요</string>
+    <string name="widget_stealth_desc">아이콘만 보이는 일코용. 누르면 잠깐 디데이가 보이고, 한 번 더 누르면 열려요</string>
+    <string name="widget_character_desc">캐릭터가 지금 하는 말. 누르면 다른 말, 빠르게 두 번 누르면 열려요</string>
+    <string name="widget_room_label">디데이</string>
+    <string name="widget_stealth_label">디데이 (일코)</string>
+    <string name="widget_character_label">캐릭터</string>
+    <string name="widget_pick_room">보여 줄 방 고르기</string>
+    <string name="widget_pick_character">보여 줄 캐릭터 고르기</string>
+    <string name="widget_follow_main">★ 대표 캐릭터 (바뀌면 따라가요)</string>
+    <string name="widget_no_room">먼저 앱에서 방을 만들어 주세요</string>
+    <string name="widget_no_character">먼저 앱에서 캐릭터를 만들어 주세요</string>
+    <string name="widget_pick_again">위젯을 길게 눌러 방을 다시 골라 주세요</string>
+</resources>

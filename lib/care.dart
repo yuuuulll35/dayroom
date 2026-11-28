@@ -103,3 +103,5 @@ String checkInLine(int streak, [Persona? p]) {
   if (streak <= 1) return v[0];
   return fill(streak < 30 ? v[1] : v[2], n: streak);
 }
+
+int careHearts(double value) => value <= 0 ? 0 : (value / 20).ceil().clamp(0, 5);

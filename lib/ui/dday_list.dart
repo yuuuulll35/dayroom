@@ -96,7 +96,6 @@ class DdayRow extends StatelessWidget {
               decoration: BoxDecoration(shape: BoxShape.circle, color: tint(dday.color)),
             ),
             Expanded(
-              flex: 6,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -136,8 +135,8 @@ class DdayRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Flexible(
-              flex: 4,
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.42),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,

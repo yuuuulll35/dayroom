@@ -56,14 +56,20 @@ class _RoomCarePanelState extends State<RoomCarePanel> {
               children: [
                 CharacterAvatar(character: c, size: 32),
                 const SizedBox(width: 10),
-                Flexible(
-                  child: Text(c.name, style: titleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(c.name, style: titleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(care.word, style: captionStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(
-                  child: Text(care.word, style: captionStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-                const Spacer(),
                 const Text('말 걸기', style: captionStyle),
                 const Icon(Icons.chevron_right, size: 16, color: muted),
               ],
@@ -77,7 +83,7 @@ class _RoomCarePanelState extends State<RoomCarePanel> {
               child: _CareAction(
                 emoji: '🍙',
                 label: '밥 주기',
-                meterLabel: '배',
+                meterLabel: '배부름',
                 value: care.full,
                 tone: tone,
                 onTap: () => _care(true),
@@ -129,9 +135,10 @@ class _CareActionState extends State<_CareAction> {
   Widget build(BuildContext context) {
     final low = widget.value < lowStat;
     const warn = Color(0xFFCF8A7C);
+    final hearts = careHearts(widget.value);
     return Semantics(
       button: true,
-      label: '${widget.label}, ${widget.meterLabel} ${widget.value.round()}',
+      label: '${widget.label}, ${widget.meterLabel} 하트 $hearts개',
       child: GestureDetector(
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
@@ -148,66 +155,54 @@ class _CareActionState extends State<_CareAction> {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: low ? warn.withValues(alpha: 0.5) : Colors.transparent),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: surface, shape: BoxShape.circle),
-                      child: Text(widget.emoji, style: const TextStyle(fontSize: 15)),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: surface, shape: BoxShape.circle),
+                  child: Text(widget.emoji, style: const TextStyle(fontSize: 18)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                         widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w500),
                       ),
-                    ),
-                    if (low)
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: warn),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: SizedBox(
-                          height: 3,
-                          child: Stack(
-                            children: [
-                              Container(color: ink.withValues(alpha: 0.08)),
-                              AnimatedFractionallySizedBox(
-                                duration: const Duration(milliseconds: 400),
-                                curve: Curves.easeOutCubic,
-                                widthFactor: (widget.value / 100).clamp(0.02, 1.0),
-                                child: Container(color: low ? warn : ink.withValues(alpha: 0.55)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: FittedBox(
+                      const SizedBox(height: 6),
+                      FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          '${widget.meterLabel} ${widget.value.round()}',
-                          style: TextStyle(color: low ? warn : muted, fontSize: 11),
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < 5; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 2),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 250),
+                                  transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                                  child: Icon(
+                                    i < hearts ? Icons.favorite : Icons.favorite_border,
+                                    key: ValueKey(i < hearts),
+                                    size: 13,
+                                    color: i < hearts
+                                        ? (low ? warn : const Color(0xFFB98476))
+                                        : ink.withValues(alpha: 0.18),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

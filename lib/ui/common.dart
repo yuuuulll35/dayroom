@@ -593,7 +593,19 @@ class SectionLabel extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(text.toUpperCase(), style: eyebrowFor(text))),
-          ?trailing,
+          if (trailing != null)
+            TextButtonTheme(
+              data: TextButtonThemeData(
+                style: TextButton.styleFrom(
+                  foregroundColor: ink,
+                  padding: const EdgeInsets.only(left: 12),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+              ),
+              child: trailing!,
+            ),
         ],
       ),
     );

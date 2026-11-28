@@ -1,14 +1,19 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
 import 'notifier.dart';
 import 'store.dart';
+import 'widget_sync.dart';
+import 'ui/character_page.dart';
 import 'ui/characters_page.dart';
 import 'ui/common.dart';
+import 'ui/dday_detail.dart';
 import 'ui/dday_list.dart';
 import 'ui/todo_page.dart';
 
@@ -27,14 +32,30 @@ Future<void> main() async {
   final notifier = Notifier(store);
   await notifier.init();
   notifier.reschedule();
-  runApp(DayroomApp(store: store, notifier: notifier));
+  final widgets = WidgetSync(store);
+  unawaited(widgets.push());
+  runApp(DayroomApp(store: store, notifier: notifier, widgets: widgets));
+}
+
+final appNavigator = GlobalKey<NavigatorState>();
+
+void openFromWidget(AppStore store, Uri? uri) {
+  final nav = appNavigator.currentState;
+  if (uri == null || nav == null) return;
+  final id = uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
+  Widget? page;
+  if (uri.host == 'room' && store.ddays.any((d) => d.id == id)) page = DdayDetailPage(ddayId: id!);
+  if (uri.host == 'character' && store.characterById(id) != null) page = CharacterEditPage(characterId: id!);
+  nav.popUntil((r) => r.isFirst);
+  if (page != null) nav.push(MaterialPageRoute(builder: (_) => page!));
 }
 
 class DayroomApp extends StatelessWidget {
-  const DayroomApp({super.key, required this.store, this.notifier});
+  const DayroomApp({super.key, required this.store, this.notifier, this.widgets});
 
   final AppStore store;
   final Notifier? notifier;
+  final WidgetSync? widgets;
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +68,9 @@ class DayroomApp extends StatelessWidget {
         locale: const Locale('ko'),
         supportedLocales: const [Locale('ko'), Locale('en')],
         localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate],
+        navigatorKey: appNavigator,
         theme: appTheme(),
-        home: _Lifecycle(notifier: notifier, child: const HomeShell()),
+        home: _Lifecycle(notifier: notifier, widgets: widgets, child: const HomeShell()),
       ),
     );
   }
@@ -141,9 +163,10 @@ ThemeData appTheme() {
 }
 
 class _Lifecycle extends StatefulWidget {
-  const _Lifecycle({required this.notifier, required this.child});
+  const _Lifecycle({required this.notifier, this.widgets, required this.child});
 
   final Notifier? notifier;
+  final WidgetSync? widgets;
   final Widget child;
 
   @override
@@ -151,13 +174,23 @@ class _Lifecycle extends StatefulWidget {
 }
 
 class _LifecycleState extends State<_Lifecycle> with WidgetsBindingObserver {
+  static const _launch = MethodChannel('dayroom/launch');
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final store = AppScope.of(context);
+      if (widget.widgets != null) {
+        _launch.setMethodCallHandler((call) async {
+          if (call.method == 'open') openFromWidget(store, Uri.tryParse('${call.arguments}'));
+        });
+        final first = await _launch.invokeMethod<String>('take');
+        if (first != null) openFromWidget(store, Uri.tryParse(first));
+      }
       final n = widget.notifier;
-      if (n != null && AppScope.of(context).characters.any((c) => c.notify.enabled)) {
+      if (n != null && store.characters.any((c) => c.notify.enabled)) {
         await n.requestPermission();
       }
     });
@@ -174,6 +207,9 @@ class _LifecycleState extends State<_Lifecycle> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       AppScope.of(context).checkIn();
       widget.notifier?.reschedule();
+      widget.widgets?.push();
+    } else if (state == AppLifecycleState.paused) {
+      widget.widgets?.push();
     }
   }
 

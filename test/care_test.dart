@@ -134,4 +134,15 @@ void main() {
     expect(plan.last.body, anyOf(contains('섭섭'), contains('보고 싶'), contains('잊은'), contains('언제')));
     tmp.deleteSync(recursive: true);
   });
+
+  test('care meter shows 0..5 hearts', () {
+    expect(careHearts(0), 0);
+    expect(careHearts(-3), 0);
+    expect(careHearts(1), 1);
+    expect(careHearts(20), 1);
+    expect(careHearts(21), 2);
+    expect(careHearts(80), 4);
+    expect(careHearts(100), 5);
+    expect(careHearts(140), 5);
+  });
 }

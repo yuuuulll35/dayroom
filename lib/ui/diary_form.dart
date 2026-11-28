@@ -213,7 +213,12 @@ class _DiaryFormState extends State<DiaryForm> {
                 buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
                     currentLength > diaryMax - 300 ? Text('$currentLength / $maxLength', style: captionStyle) : null,
                 style: const TextStyle(height: 1.5),
-                decoration: const InputDecoration(hintText: '오늘의 덕질은 어땠나요?', border: InputBorder.none),
+                decoration: const InputDecoration(
+                  hintText: '오늘의 덕질은 어땠나요?',
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
               ),
             ),
             const SizedBox(height: 12),

@@ -300,7 +300,9 @@ class _TodayRow extends StatelessWidget {
                 ],
               ),
             ),
-            Flexible(
+            const SizedBox(width: 12),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.45),
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(

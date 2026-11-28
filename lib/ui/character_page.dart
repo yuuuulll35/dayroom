@@ -345,7 +345,10 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                 ),
               ),
             const SizedBox(height: 24),
-            CharacterTalk(key: ValueKey('edit-${c.id}-${c.persona}-${c.wing}'), character: c),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: CharacterTalk(key: ValueKey('edit-${c.id}-${c.persona}-${c.wing}'), character: c),
+            ),
             const SizedBox(height: 16),
             Panel(
               child: Column(
@@ -356,6 +359,8 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                     decoration: InputDecoration(
                       labelText: '캐릭터 이름',
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       counterText: '',
                       errorText: _name.text.trim().isEmpty ? '이름을 비우면 원래 이름(${c.name})이 유지돼요' : null,
                     ),
@@ -379,6 +384,8 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                       labelText: '나를 부르는 이름 (선택)',
                       hintText: '예: 자기',
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                     ),
                     onChanged: (v) {
                       c.callMe = clean(v, callMeMax);
@@ -453,6 +460,10 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                             contentPadding: EdgeInsets.zero,
                             title: Text(c.customLines[i]),
                             trailing: IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
+                              alignment: Alignment.centerRight,
                               icon: const Icon(Icons.close, size: 18, color: muted),
                               onPressed: () {
                                 c.customLines.removeAt(i);
