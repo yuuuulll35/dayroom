@@ -10,7 +10,7 @@ import 'care.dart';
 import 'limits.dart';
 import 'media.dart';
 import 'models.dart';
-import 'persona.dart';
+import 'lines.dart';
 import 'weather.dart';
 
 const _uuid = Uuid();
@@ -67,7 +67,7 @@ class AppStore extends ChangeNotifier {
     _lastFood = food;
     applyCare(c, t, full: before.full >= 90 ? 0 : 35, fun: 3);
     await save();
-    return (feedReaction(before, food, rng, voice(c.persona, c.wing, rng)), food);
+    return (feedReaction(before, food, rng, voiceOf(c, rng)), food);
   }
 
   Future<(String, String)> play(Character c, Random rng, [DateTime? now]) async {
@@ -77,7 +77,7 @@ class AppStore extends ChangeNotifier {
     _lastToy = toy;
     applyCare(c, t, fun: before.fun >= 90 ? 0 : 30, full: -5);
     await save();
-    return (playReaction(before, toy, rng, voice(c.persona, c.wing, rng)), toy);
+    return (playReaction(before, toy, rng, voiceOf(c, rng)), toy);
   }
 
   Future<Directory> get dir async => _dir ??= await getApplicationDocumentsDirectory();

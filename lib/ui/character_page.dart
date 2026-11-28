@@ -6,6 +6,7 @@ import '../limits.dart';
 import '../models.dart';
 import '../notifier.dart';
 import '../persona.dart';
+import '../tags.dart';
 import '../store.dart';
 import '../weather.dart';
 import 'common.dart';
@@ -361,6 +362,16 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     await _setPersona(c, (t, 0));
   }
 
+  Future<void> _setTone(Character c, int tone) async {
+    setState(() => c.tone = validTone(tone));
+    await AppScope.of(context).save();
+  }
+
+  Future<void> _setTag(Character c, int tag) async {
+    setState(() => c.tag = validTag(tag));
+    await AppScope.of(context).save();
+  }
+
   Future<void> _setWing(Character c, int wing) async {
     c.wing = validWing(c.persona, wing);
     await AppScope.of(context).save();
@@ -434,7 +445,11 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             const SizedBox(height: 24),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: CharacterTalk(key: ValueKey('edit-${c.id}-${c.persona}-${c.wing}'), character: c, showName: false),
+              child: CharacterTalk(
+                key: ValueKey('edit-${c.id}-${c.persona}-${c.wing}-${c.tone}-${c.tag}'),
+                character: c,
+                showName: false,
+              ),
             ),
             const SizedBox(height: 16),
             Padding(
@@ -464,7 +479,12 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                   TextField(
                     controller: _callMe,
                     maxLength: callMeMax,
-                    decoration: const InputDecoration(counterText: '', labelText: '나를 부르는 이름 (선택)', hintText: '예: 자기'),
+                    decoration: const InputDecoration(
+                      counterText: '',
+                      labelText: '나를 부르는 이름 (선택)',
+                      hintText: '예: 민지야, 선배, 주인님',
+                      helperText: '쓴 그대로 불러요',
+                    ),
                     onChanged: (v) {
                       c.callMe = clean(v, callMeMax);
                       store.save();
@@ -504,6 +524,31 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                       ],
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  const Text('말투', style: captionStyle),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i < toneNames.length; i++)
+                        TogglePill(label: toneNames[i], selected: c.tone == i, onChanged: (_) => _setTone(c, i)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(toneDescs[c.tone], style: captionStyle),
+                  const SizedBox(height: 16),
+                  const Text('성격 태그', style: captionStyle),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i <= tagVoices.length; i++)
+                        TogglePill(label: tagName(i), selected: c.tag == i, onChanged: (_) => _setTag(c, i)),
+                    ],
+                  ),
+                  if (c.tag != 0) ...[const SizedBox(height: 4), Text(tagVoices[c.tag - 1].desc, style: captionStyle)],
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,

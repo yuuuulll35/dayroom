@@ -182,7 +182,7 @@ void main() {
         expect(l, isNotEmpty);
       }
       expect(hasBatchim(''), isFalse);
-      expect(callName('A'), 'A야');
+      expect(withCall('A', 'b'), 'A, b');
     });
 
     test('랜덤 알림 10번을 10분 창에 넣어도 무한루프 없이 끝난다', () {

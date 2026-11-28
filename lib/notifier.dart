@@ -129,6 +129,7 @@ List<PlannedNotice> planMilestoneNotices(AppStore s, DateTime now) {
     for (var mi = 0; mi < ms.length && mi < 20; mi++) {
       final m = ms[mi];
       final countdown = d.mode == DdayMode.countdown;
+      final yo = sender.tone != 0;
       final dayOf = DateTime(m.date.year, m.date.month, m.date.day, 9);
       final eve = DateTime(m.date.year, m.date.month, m.date.day - 1, 21);
       final id = _milestoneIdBase + di * 100 + mi * 2;
@@ -138,7 +139,9 @@ List<PlannedNotice> planMilestoneNotices(AppStore s, DateTime now) {
             id,
             dayOf,
             sender,
-            countdown ? '오늘이 바로 ${d.title}${hasBatchim(d.title) ? '이야' : '야'}!' : '오늘 ${d.title} ${m.label}이야! 축하해 🎉',
+            countdown
+                ? '오늘이 바로 ${isWord(d.title, yo)}!'
+                : '오늘 ${d.title} ${isWord(m.label, yo)}! ${yo ? '축하해요' : '축하해'} 🎉',
           ),
         );
       }
@@ -148,7 +151,9 @@ List<PlannedNotice> planMilestoneNotices(AppStore s, DateTime now) {
             id + 1,
             eve,
             sender,
-            countdown ? '내일이 ${d.title}${hasBatchim(d.title) ? '이야' : '야'}. 준비됐어?' : '내일은 ${d.title} ${m.label}이야',
+            countdown
+                ? '내일이 ${isWord(d.title, yo)}. ${yo ? '준비됐어요?' : '준비됐어?'}'
+                : '내일은 ${d.title} ${isWord(m.label, yo)}',
           ),
         );
       }

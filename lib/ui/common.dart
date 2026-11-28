@@ -10,7 +10,6 @@ import '../media.dart';
 import '../lines.dart';
 import '../models.dart';
 import '../notifier.dart';
-import '../persona.dart';
 import '../store.dart';
 
 void showNotice(BuildContext context, String message) {
@@ -303,7 +302,7 @@ class CharacterTalk extends StatefulWidget {
 String talkCore(Character c, String line) {
   final me = c.callMe.trim();
   if (me.isEmpty) return line;
-  final prefix = '${callName(me)}, ';
+  final prefix = '$me, ';
   return line.startsWith(prefix) ? line.substring(prefix.length) : line;
 }
 
@@ -363,7 +362,7 @@ class _CharacterTalkState extends State<CharacterTalk> {
     if (_line == null) {
       if (widget.greet && store.justCheckedIn) {
         store.justCheckedIn = false;
-        _line = checkInLine(store.streak, voice(c.persona, c.wing, _rng));
+        _line = checkInLine(store.streak, voiceOf(c, _rng));
       } else {
         _line = lineFor(store, c, DateTime.now(), _rng);
       }

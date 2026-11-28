@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('캐릭터를 누르면 호칭만 다른 같은 대사나 최근 대사는 건너뛴다', () {
     final c = Character(callMe: '자기');
-    final seq = ['안녕', '자기야, 안녕', '밥 먹었어?', '잘 자'];
+    final seq = ['안녕', '자기, 안녕', '밥 먹었어?', '잘 자'];
     var i = 0;
     String roll() => seq[i++ % seq.length];
     expect(nextTalkLine(roll, c, '안녕', []), '밥 먹었어?');
@@ -95,9 +95,12 @@ void main() {
   });
 
   group('lines', () {
-    test('받침에 따라 호격 조사가 바뀐다', () {
-      expect(callName('민지'), '민지야');
-      expect(callName('하준'), '하준아');
+    test('부르는 이름은 입력한 그대로 붙는다', () {
+      expect(withCall('민지야', '안녕'), '민지야, 안녕');
+      expect(withCall('선배', '안녕'), '선배, 안녕');
+      expect(withCall('', '안녕'), '안녕');
+      expect(isWord('모리', true), '모리예요');
+      expect(isWord('100일', false), '100일이야');
       expect(withSubject('모리'), '모리가');
       expect(withSubject('곰돌'), '곰돌이');
     });

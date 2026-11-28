@@ -13,7 +13,12 @@ bool hasBatchim(String word) {
   return (c - 0xAC00) % 28 != 0;
 }
 
-String callName(String name) => hasBatchim(name) ? '$name아' : '$name야';
+String withCall(String me, String line) => me.isEmpty ? line : '$me, $line';
+
+Persona voiceOf(Character c, Random rng) => voice(c.persona, c.wing, rng, tone: c.tone, tag: c.tag);
+
+String isWord(String word, bool polite) =>
+    polite ? (hasBatchim(word) ? '$word이에요' : '$word예요') : (hasBatchim(word) ? '$word이야' : '$word야');
 
 String withSubject(String name) => hasBatchim(name) ? '$name이' : '$name가';
 
@@ -25,36 +30,37 @@ String timeSlot(int hour) {
   return 'night';
 }
 
-String? _ddayLine(List<Dday> ddays, DateTime at, Random rng) {
+String? _ddayLine(List<Dday> ddays, DateTime at, Random rng, bool yo) {
   if (ddays.isEmpty) return null;
   final d = ddays[rng.nextInt(ddays.length)];
+  final left = yo ? '남았어요' : '남았어';
   final soon = upcomingMilestones(d, at, count: 1);
   if (soon.isNotEmpty && soon.first.daysLeft == 0) {
     return d.mode == DdayMode.countdown
-        ? '오늘이 바로 ${d.title}${hasBatchim(d.title) ? '이야' : '야'}!'
-        : '오늘 ${d.title} ${soon.first.label}이야! 축하해';
+        ? '오늘이 바로 ${isWord(d.title, yo)}!'
+        : '오늘 ${d.title} ${isWord(soon.first.label, yo)}! ${yo ? '축하해요' : '축하해'}';
   }
   if (soon.isNotEmpty && soon.first.daysLeft <= 7) {
     final m = soon.first;
     return d.mode == DdayMode.countdown
-        ? '${d.title}까지 ${m.daysLeft}일 남았어!'
-        : '${d.title} ${m.label}까지 ${m.daysLeft}일 남았어!';
+        ? '${d.title}까지 ${m.daysLeft}일 $left!'
+        : '${d.title} ${m.label}까지 ${m.daysLeft}일 $left!';
   }
   if (d.mode == DdayMode.since) {
     final n = sinceCount(d, at);
-    if (n < 1) return '${d.title}까지 ${1 - n}일 남았어';
-    return '${d.title} 오늘로 $n일째야';
+    if (n < 1) return '${d.title}까지 ${1 - n}일 $left';
+    return '${d.title} 오늘로 ${isWord('$n일째', yo)}';
   }
-  final left = daysBetween(at, d.date);
-  if (left > 0) return '${d.title}까지 $left일 남았어';
-  return '${d.title}에서 벌써 ${-left}일 지났네';
+  final diff = daysBetween(at, d.date);
+  if (diff > 0) return '${d.title}까지 $diff일 $left';
+  return '${d.title}에서 벌써 ${-diff}일 ${yo ? '지났네요' : '지났네'}';
 }
 
 String? _todoLine(List<Todo> todos, Random rng, Persona p) {
   final open = todos.where((t) => !t.done).toList();
   if (open.isEmpty) return null;
   if (p.type == 0 && open.length >= 3 && rng.nextBool()) {
-    return '할 일이 ${open.length}개 남았어. 하나만 같이 끝내 볼까?';
+    return p.polite ? '할 일이 ${open.length}개 남았어요. 하나만 같이 끝내 볼까요?' : '할 일이 ${open.length}개 남았어. 하나만 같이 끝내 볼까?';
   }
   final t = open[rng.nextInt(open.length)];
   return fill(pick(p.todo, rng), todo: t.text);
@@ -70,13 +76,13 @@ String generateLine({
   CareState? care,
   WeatherKind? weather,
 }) {
-  final p = voice(character.persona, character.wing, rng);
+  final p = voiceOf(character, rng);
   final pool = <String>[];
   if (settings.useCare && care != null) {
     final l = careLine(care, rng, p);
     if (l != null && (care.hungry || care.bored) && rng.nextInt(100) < 65) {
       final me = character.callMe.trim();
-      return me.isNotEmpty && rng.nextBool() ? '${callName(me)}, $l' : l;
+      return rng.nextBool() ? withCall(me, l) : l;
     }
     if (l != null) pool.add(l);
   }
@@ -87,7 +93,7 @@ String generateLine({
       final urgent = weather == WeatherKind.rain || weather == WeatherKind.snow;
       if (urgent && rng.nextInt(100) < 35) {
         final me = character.callMe.trim();
-        return me.isNotEmpty && rng.nextBool() ? '${callName(me)}, $l' : l;
+        return rng.nextBool() ? withCall(me, l) : l;
       }
       pool.add(l);
     }
@@ -96,7 +102,7 @@ String generateLine({
     pool.add(pick(p.greet[timeSlot(at.hour)]!, rng));
   }
   if (settings.useDday) {
-    final l = _ddayLine(ddays, at, rng);
+    final l = _ddayLine(ddays, at, rng, p.polite);
     if (l != null) pool.add(l);
   }
   if (settings.useTodo) {
@@ -117,7 +123,7 @@ String generateLine({
   }
   final line = pool[rng.nextInt(pool.length)];
   final me = character.callMe.trim();
-  if (me.isNotEmpty && rng.nextInt(3) == 0) return '${callName(me)}, $line';
+  if (me.isNotEmpty && rng.nextInt(3) == 0) return withCall(me, line);
   return line;
 }
 
