@@ -27,6 +27,16 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dayroom/chars").setMethodCallHandler { call, result ->
+            if (call.method != "sync") return@setMethodCallHandler result.notImplemented()
+            @Suppress("UNCHECKED_CAST")
+            val chars = call.arguments as? List<Map<String, Any?>> ?: emptyList()
+            val app = applicationContext
+            Thread {
+                val paths = runCatching { Conversations.sync(app, chars) }.getOrElse { emptyMap() }
+                runOnUiThread { result.success(paths) }
+            }.start()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

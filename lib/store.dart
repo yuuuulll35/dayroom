@@ -11,6 +11,7 @@ import 'limits.dart';
 import 'media.dart';
 import 'models.dart';
 import 'persona.dart';
+import 'weather.dart';
 
 const _uuid = Uuid();
 String newId() => _uuid.v4();
@@ -27,6 +28,14 @@ class AppStore extends ChangeNotifier {
   Set<String> attendance = {};
   bool justCheckedIn = false;
   bool loaded = false;
+  Forecast? forecast;
+
+  WeatherKind? weatherAt(DateTime at) => forecast?.kindAt(at);
+
+  void setForecast(Forecast f) {
+    forecast = f;
+    notifyListeners();
+  }
 
   int get streak => streakOf(attendance, DateTime.now());
 

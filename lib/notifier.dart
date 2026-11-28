@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -39,6 +40,7 @@ String lineFor(AppStore s, Character c, DateTime at, Random rng) => generateLine
   todos: s.todos,
   rng: rng,
   care: careAt(c, at),
+  weather: s.weatherAt(at),
 );
 
 int _stableHash(String s) {
@@ -105,6 +107,7 @@ List<PlannedNotice> planNotices(AppStore s, DateTime now, {Character? only}) {
           todos: s.todos,
           rng: Random(sl.seed),
           care: careAt(sl.character, sl.at),
+          weather: s.weatherAt(sl.at),
         ),
       ),
     ...milestones.take(maxScheduled),
@@ -170,7 +173,7 @@ class Notifier {
       tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
     }
     await _plugin.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(android: AndroidInitializationSettings('ic_stat_dayroom')),
     );
     _ready = true;
     store.addListener(_onChange);
@@ -193,8 +196,37 @@ class Notifier {
     _debounce = Timer(const Duration(seconds: 1), reschedule);
   }
 
-  NotificationDetails _details(Character c) {
-    final img = c.imagePath;
+  static const _chars = MethodChannel('dayroom/chars');
+  Map<String, String> _avatars = {};
+
+  Future<void> _syncCharacters() async {
+    try {
+      final r = await _chars.invokeMapMethod<String, String>('sync', [
+        for (final c in store.characters)
+          {
+            'id': c.id,
+            'name': c.name,
+            'emoji': c.emoji,
+            'icon': c.imagePath != null && File(iconPathFor(c.imagePath!)).existsSync()
+                ? iconPathFor(c.imagePath!)
+                : null,
+          },
+      ]);
+      _avatars = r ?? {};
+    } catch (_) {
+      _avatars = {};
+    }
+  }
+
+  NotificationDetails _details(Character c, String body, DateTime at) {
+    final avatar = _avatars[c.id];
+    final sender = Person(
+      name: c.name,
+      key: c.id,
+      important: true,
+      icon: avatar == null ? null : BitmapFilePathAndroidIcon(avatar),
+    );
+    final me = c.callMe.trim();
     return NotificationDetails(
       android: AndroidNotificationDetails(
         'character',
@@ -202,15 +234,24 @@ class Notifier {
         channelDescription: '캐릭터가 보내는 메시지',
         importance: Importance.high,
         priority: Priority.high,
-        largeIcon: img == null || !File(iconPathFor(img)).existsSync() ? null : FilePathAndroidBitmap(iconPathFor(img)),
+        icon: 'ic_stat_dayroom',
+        category: AndroidNotificationCategory.message,
+        shortcutId: avatar == null ? null : 'char_${c.id}',
+        largeIcon: avatar == null ? null : FilePathAndroidBitmap(avatar),
+        styleInformation: MessagingStyleInformation(
+          Person(name: me.isEmpty ? '나' : me, key: 'me'),
+          groupConversation: false,
+          messages: [Message(body, at, sender)],
+        ),
       ),
     );
   }
 
-  String _title(Character c) => c.imagePath != null ? c.name : '${c.emoji} ${c.name}';
+  String _title(Character c) => c.name;
 
   Future<int> reschedule() async {
     if (!_ready || !store.loaded) return 0;
+    await _syncCharacters();
     await _plugin.cancelAllPendingNotifications();
     final plan = planNotices(store, DateTime.now());
     final mode = await exactAllowed()
@@ -220,7 +261,7 @@ class Notifier {
       await _plugin.zonedSchedule(
         id: p.id,
         scheduledDate: tz.TZDateTime.from(p.at, tz.local),
-        notificationDetails: _details(p.character),
+        notificationDetails: _details(p.character, p.body, p.at),
         androidScheduleMode: mode,
         title: _title(p.character),
         body: p.body,
@@ -231,6 +272,7 @@ class Notifier {
 
   Future<void> sendNow(Character c) async {
     final body = lineFor(store, c, DateTime.now(), Random());
-    await _plugin.show(id: 0, title: _title(c), body: body, notificationDetails: _details(c));
+    if (_avatars.isEmpty) await _syncCharacters();
+    await _plugin.show(id: 0, title: _title(c), body: body, notificationDetails: _details(c, body, DateTime.now()));
   }
 }

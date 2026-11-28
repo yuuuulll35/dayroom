@@ -6,6 +6,7 @@ import '../limits.dart';
 import 'common.dart';
 import 'dday_detail.dart';
 import 'dday_form.dart';
+import 'weather_badge.dart';
 
 class DdayListPage extends StatelessWidget {
   const DdayListPage({super.key});
@@ -27,9 +28,9 @@ class DdayListPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
           children: [
-            PageHeader(eyebrow: headerDateFmt.format(today), title: 'dayroom'),
+            PageHeader(eyebrow: headerDateFmt.format(today), title: 'dayroom', trailing: const WeatherBadge()),
             if (rep != null) ...[
-              CharacterTalk(key: ValueKey('rep-${rep.id}'), character: rep, badge: '대표'),
+              CharacterTalk(key: ValueKey('rep-${rep.id}'), character: rep, greet: true),
               const SizedBox(height: 36),
             ],
             if (list.isEmpty)
@@ -114,7 +115,7 @@ class DdayRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 3),
                   Row(
                     children: [
                       if (resident != null) ...[

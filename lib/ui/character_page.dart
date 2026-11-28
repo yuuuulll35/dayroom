@@ -7,6 +7,7 @@ import '../models.dart';
 import '../notifier.dart';
 import '../persona.dart';
 import '../store.dart';
+import '../weather.dart';
 import 'common.dart';
 import 'persona_page.dart';
 
@@ -25,7 +26,6 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
   final _name = TextEditingController();
   final _callMe = TextEditingController();
   bool _filled = false;
-  int? _scheduled;
   bool? _exact;
 
   @override
@@ -112,7 +112,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.photo_outlined),
-                title: const Text('사진이나 그림으로 하기'),
+                title: const Text('직접 첨부하기'),
                 onTap: () => Navigator.pop(ctx, 'photo'),
               ),
             ],
@@ -139,30 +139,117 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     await store.setCharacterImage(_c(store), null);
   }
 
+  int _lineCount(Character c) =>
+      c.customLines.length +
+      c.weatherLines.values.fold<int>(0, (a, l) => a + l.length) +
+      c.timeLines.values.fold<int>(0, (a, l) => a + l.length);
+
   Future<void> _addLine() async {
     final store = AppScope.of(context);
+    final ch = _c(store);
     final c = TextEditingController();
-    final lines = _c(store).customLines;
-    if (lines.length >= linesMaxCount) {
+    if (_lineCount(ch) >= linesMaxCount) {
       showNotice(context, '대사는 $linesMaxCount개까지 등록할 수 있어요.');
       return;
     }
+    var mode = 'always';
+    var weather = 'rain';
+    var slot = 'evening';
+    List<String> target() => switch (mode) {
+      'weather' => ch.weatherLines[weather] ?? const [],
+      'time' => ch.timeLines[slot] ?? const [],
+      _ => ch.customLines,
+    };
     final v = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
           final text = clean(c.text, lineMax);
-          final dup = lines.contains(text);
+          final dup = target().contains(text);
           return AlertDialog(
             title: const Text('대사 추가'),
-            content: TextField(
-              controller: c,
-              autofocus: true,
-              maxLines: 3,
-              minLines: 1,
-              maxLength: lineMax,
-              onChanged: (_) => setLocal(() {}),
-              decoration: InputDecoration(hintText: '예: 오늘도 보고 싶었어', errorText: dup ? '이미 있는 대사예요' : null),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: c,
+                  autofocus: true,
+                  maxLines: 3,
+                  minLines: 1,
+                  maxLength: lineMax,
+                  onChanged: (_) => setLocal(() {}),
+                  decoration: InputDecoration(
+                    hintText: switch (mode) {
+                      'weather' => '예: 비 온다, 우산 챙겨',
+                      'time' => '예: 오늘 하루도 고생했어',
+                      _ => '예: 오늘도 보고 싶었어',
+                    },
+                    errorText: dup ? '이미 있는 대사예요' : null,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text('언제 할까요?', style: captionStyle),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (k, label) in const [('always', '항상'), ('weather', '날씨'), ('time', '시간대')])
+                      TogglePill(label: label, selected: mode == k, onChanged: (_) => setLocal(() => mode = k)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                IndexedStack(
+                  index: const ['always', 'weather', 'time'].indexOf(mode),
+                  alignment: AlignmentDirectional.topStart,
+                  children: [
+                    const Text('언제든 알림과 말에 섞여요', style: captionStyle),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('어떤 날씨에', style: captionStyle),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final k in weatherKeys)
+                              TogglePill(
+                                label: weatherNames[WeatherKind.values.byName(k)]!,
+                                selected: weather == k,
+                                onChanged: (_) => setLocal(() => weather = k),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text('${_weatherDays[weather]} 알림과 말에 섞여요', style: captionStyle),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('어느 시간대에', style: captionStyle),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final k in slotKeys)
+                              TogglePill(
+                                label: slotNames[k]!,
+                                selected: slot == k,
+                                onChanged: (_) => setLocal(() => slot = k),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text('${slotNames[slot]} ${slotHours[slot]}에 오는 알림과 말에 섞여요', style: captionStyle),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
@@ -176,8 +263,15 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       ),
     );
     Future.delayed(const Duration(milliseconds: 500), c.dispose);
-    if (v == null || v.isEmpty || lines.contains(v)) return;
-    lines.add(v);
+    if (v == null || v.isEmpty || target().contains(v)) return;
+    switch (mode) {
+      case 'weather':
+        (ch.weatherLines[weather] ??= []).add(v);
+      case 'time':
+        (ch.timeLines[slot] ??= []).add(v);
+      default:
+        ch.customLines.add(v);
+    }
     await store.save();
   }
 
@@ -248,13 +342,6 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     if (n == null) return;
     await n.requestPermission();
     await n.sendNow(c);
-  }
-
-  Future<void> _refreshCount() async {
-    final n = AppScope.notifierOf(context);
-    if (n == null) return;
-    final count = await n.reschedule();
-    if (mounted) setState(() => _scheduled = count);
   }
 
   Future<void> _setPersona(Character c, (int, int)? v) async {
@@ -347,10 +434,11 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             const SizedBox(height: 24),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: CharacterTalk(key: ValueKey('edit-${c.id}-${c.persona}-${c.wing}'), character: c),
+              child: CharacterTalk(key: ValueKey('edit-${c.id}-${c.persona}-${c.wing}'), character: c, showName: false),
             ),
             const SizedBox(height: 16),
-            Panel(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Column(
                 children: [
                   TextField(
@@ -358,9 +446,6 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                     maxLength: characterNameMax,
                     decoration: InputDecoration(
                       labelText: '캐릭터 이름',
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
                       counterText: '',
                       errorText: _name.text.trim().isEmpty ? '이름을 비우면 원래 이름(${c.name})이 유지돼요' : null,
                     ),
@@ -375,18 +460,11 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                       FocusScope.of(context).unfocus();
                     },
                   ),
-                  const Hairline(),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: _callMe,
                     maxLength: callMeMax,
-                    decoration: const InputDecoration(
-                      counterText: '',
-                      labelText: '나를 부르는 이름 (선택)',
-                      hintText: '예: 자기',
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
+                    decoration: const InputDecoration(counterText: '', labelText: '나를 부르는 이름 (선택)', hintText: '예: 자기'),
                     onChanged: (v) {
                       c.callMe = clean(v, callMeMax);
                       store.save();
@@ -439,7 +517,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               ),
             ),
             SectionLabel(
-              '내가 쓴 대사 ${c.customLines.length}',
+              '내가 쓴 대사 ${_lineCount(c)}',
               trailing: TextButton.icon(
                 onPressed: _addLine,
                 icon: const Icon(Icons.add, size: 18),
@@ -448,29 +526,50 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             ),
             Panel(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: c.customLines.isEmpty
+              child: _lineCount(c) == 0
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('캐릭터가 해 줬으면 하는 말을 적어 두면 알림에 섞여 와요.', style: TextStyle(color: muted)),
+                      child: Text(
+                        '캐릭터가 해 줬으면 하는 말을 적어 두면 알림에 섞여 와요. 비 오는 날 같은 날씨별 대사도 넣을 수 있어요.',
+                        style: TextStyle(color: muted),
+                      ),
                     )
                   : Column(
                       children: [
-                        for (var i = 0; i < c.customLines.length; i++)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(c.customLines[i]),
-                            trailing: IconButton(
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
-                              alignment: Alignment.centerRight,
-                              icon: const Icon(Icons.close, size: 18, color: muted),
-                              onPressed: () {
-                                c.customLines.removeAt(i);
-                                store.save();
-                              },
+                        for (final (map, key, tag, list) in [
+                          (null, null, null, c.customLines),
+                          for (final k in weatherKeys)
+                            (
+                              c.weatherLines,
+                              k,
+                              '${weatherNames[WeatherKind.values.byName(k)]}일 때',
+                              c.weatherLines[k] ?? const <String>[],
                             ),
-                          ),
+                          for (final k in slotKeys)
+                            (c.timeLines, k, '${slotNames[k]}에', c.timeLines[k] ?? const <String>[]),
+                        ])
+                          for (final line in list)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(line),
+                              subtitle: tag == null ? null : Text(tag, style: captionStyle),
+                              trailing: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
+                                alignment: Alignment.centerRight,
+                                icon: const Icon(Icons.close, size: 18, color: muted),
+                                onPressed: () {
+                                  if (map == null || key == null) {
+                                    c.customLines.remove(line);
+                                  } else {
+                                    map[key]?.remove(line);
+                                    if (map[key]?.isEmpty ?? false) map.remove(key);
+                                  }
+                                  store.save();
+                                },
+                              ),
+                            ),
                       ],
                     ),
             ),
@@ -498,7 +597,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                         leading: const Icon(Icons.schedule, color: Colors.deepOrange),
                         title: const Text('정해진 시간에 딱 맞춰 받기'),
                         subtitle: const Text('권한이 없으면 알림이 최대 1시간 늦게 올 수 있어요.'),
-                        trailing: TextButton(onPressed: _askExact, child: const Text('허용')),
+                        trailing: EdgeButton(label: '허용', onPressed: _askExact),
                       ),
                     ],
                     const Hairline(),
@@ -565,7 +664,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                               children: [
                                 TextButton(onPressed: () => _pickRange(true), child: Text(fmtMinutes(n.randomStart))),
                                 const Text('~'),
-                                TextButton(onPressed: () => _pickRange(false), child: Text(fmtMinutes(n.randomEnd))),
+                                EdgeButton(label: fmtMinutes(n.randomEnd), onPressed: () => _pickRange(false)),
                               ],
                             ),
                           ],
@@ -620,6 +719,14 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                             store.save();
                           },
                         ),
+                        TogglePill(
+                          label: '날씨',
+                          selected: n.useWeather,
+                          onChanged: (v) {
+                            n.useWeather = v;
+                            store.save();
+                          },
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -628,13 +735,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               ),
             ),
             if (n.enabled) ...[
-              SectionLabel(
-                '다음 알림 미리보기',
-                trailing: TextButton(
-                  onPressed: _refreshCount,
-                  child: Text(_scheduled == null ? '예약 확인' : '$_scheduled개 예약됨'),
-                ),
-              ),
+              const SectionLabel('다음 알림 미리보기'),
               Panel(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
@@ -678,3 +779,12 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     );
   }
 }
+
+const _weatherDays = {
+  'clear': '맑은 날',
+  'cloudy': '흐린 날',
+  'rain': '비 오는 날',
+  'snow': '눈 오는 날',
+  'hot': '더운 날',
+  'cold': '추운 날',
+};

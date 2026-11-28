@@ -47,6 +47,7 @@ dependencies:
   image: ^4.13.1
   characters: ^1.4.1
   home_widget: ^0.10.0
+  geolocator: ^14.0.1
 
 dev_dependencies:
   flutter_test:

@@ -154,7 +154,7 @@ class PageHeader extends StatelessWidget {
               children: [
                 if (eyebrow != null) ...[
                   Text(eyebrow!.toUpperCase(), style: eyebrowFor(eyebrow!)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 2),
                 ],
                 Text(
                   title,
@@ -263,7 +263,7 @@ Future<(String, String)?> showNewCharacterDialog(BuildContext context) {
               ],
             ),
             const SizedBox(height: 12),
-            const Text('사진이나 그림은 캐릭터 탭에서 바꿀 수 있어요', style: captionStyle),
+            const Text('직접 첨부한 이미지는 캐릭터 탭에서 바꿀 수 있어요', style: captionStyle),
           ],
         ),
         actions: [
@@ -281,11 +281,19 @@ Future<(String, String)?> showNewCharacterDialog(BuildContext context) {
 }
 
 class CharacterTalk extends StatefulWidget {
-  const CharacterTalk({super.key, required this.character, this.badge, this.showCare = false, this.onReact});
+  const CharacterTalk({
+    super.key,
+    required this.character,
+    this.greet = false,
+    this.showCare = false,
+    this.showName = true,
+    this.onReact,
+  });
 
   final Character character;
-  final String? badge;
+  final bool greet;
   final bool showCare;
+  final bool showName;
   final void Function(String line, String? pop)? onReact;
 
   @override
@@ -353,7 +361,7 @@ class _CharacterTalkState extends State<CharacterTalk> {
     final c = widget.character;
     final care = careAt(c, DateTime.now());
     if (_line == null) {
-      if (widget.badge != null && store.justCheckedIn) {
+      if (widget.greet && store.justCheckedIn) {
         store.justCheckedIn = false;
         _line = checkInLine(store.streak, voice(c.persona, c.wing, _rng));
       } else {
@@ -361,8 +369,7 @@ class _CharacterTalkState extends State<CharacterTalk> {
       }
     }
     final caption = [
-      '— ${c.name}',
-      if (widget.badge != null) widget.badge!,
+      if (widget.showName) '— ${c.name}',
       if (widget.showCare && care.word != '평온함') care.word,
     ].join(' · ');
     return Column(
@@ -451,8 +458,7 @@ class _CharacterTalkState extends State<CharacterTalk> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(caption, style: captionStyle),
+                    if (caption.isNotEmpty) ...[const SizedBox(height: 3), Text(caption, style: captionStyle)],
                   ],
                 ),
               ),
@@ -659,6 +665,29 @@ class AddButton extends StatelessWidget {
       shape: const CircleBorder(),
       onPressed: onPressed,
       child: const Icon(Icons.add, size: 26),
+    );
+  }
+}
+
+class EdgeButton extends StatelessWidget {
+  const EdgeButton({super.key, required this.label, required this.onPressed, this.color});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: color ?? ink,
+        padding: const EdgeInsets.only(left: 12),
+        minimumSize: const Size(0, 40),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      ),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }

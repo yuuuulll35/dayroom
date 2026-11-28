@@ -71,7 +71,7 @@ class CharactersPage extends StatelessWidget {
                                     ],
                                   ],
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 2),
                                 Text(
                                   '${careAt(c, DateTime.now()).word}  ·  '
                                   '${_roomsText(store.roomsOf(c.id).map((r) => r.title).toList())}  ·  '

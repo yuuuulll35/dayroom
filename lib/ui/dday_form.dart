@@ -332,11 +332,8 @@ class _DdayFormState extends State<DdayForm> {
                         children: [
                           const Text('배경 사진', style: captionStyle),
                           const Spacer(),
-                          TextButton(onPressed: _pickPhoto, child: const Text('바꾸기')),
-                          TextButton(
-                            onPressed: () => setState(() => _photo = null),
-                            child: const Text('빼기', style: TextStyle(color: muted)),
-                          ),
+                          EdgeButton(label: '바꾸기', onPressed: _pickPhoto),
+                          EdgeButton(label: '빼기', color: muted, onPressed: () => setState(() => _photo = null)),
                         ],
                       ),
                     ),
@@ -396,6 +393,11 @@ class _DdayFormState extends State<DdayForm> {
                                 selected: _style.overlayColor == c,
                                 onTap: () => setState(() => _style.overlayColor = c),
                               ),
+                            _CustomSwatch(
+                              value: _style.overlayColor,
+                              presets: overlayColors,
+                              onPicked: (c) => setState(() => _style.overlayColor = c),
+                            ),
                           ],
                         ),
                         _SliderRow(
@@ -455,6 +457,11 @@ class _DdayFormState extends State<DdayForm> {
                               selected: _style.fontColor == c,
                               onTap: () => setState(() => _style.fontColor = c),
                             ),
+                          _CustomSwatch(
+                            value: _style.fontColor,
+                            presets: fontColors,
+                            onPicked: (c) => setState(() => _style.fontColor = c),
+                          ),
                         ],
                       ),
                       _SliderRow(
@@ -511,19 +518,24 @@ class _DdayFormState extends State<DdayForm> {
                                 child: c == _color ? const Icon(Icons.check, size: 14, color: ink) : null,
                               ),
                             ),
+                          _CustomSwatch(
+                            value: _color,
+                            presets: cardColors,
+                            onPicked: (c) => setState(() => _color = c),
+                          ),
                         ],
-                      ),
-                      const SizedBox(height: 8),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('맨 위에 고정'),
-                        value: _pinned,
-                        onChanged: (v) => setState(() => _pinned = v),
                       ),
                     ],
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              const Hairline(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: _SwitchRow(label: '맨 위에 고정', value: _pinned, onChanged: (v) => setState(() => _pinned = v)),
+              ),
+              const Hairline(),
+              const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 height: 54,
@@ -795,4 +807,128 @@ class _Choice extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CustomSwatch extends StatelessWidget {
+  const _CustomSwatch({required this.value, required this.presets, required this.onPicked});
+
+  final int? value;
+  final List<int> presets;
+  final ValueChanged<int> onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final custom = value != null && !presets.contains(value);
+    return Semantics(
+      button: true,
+      label: '직접 고르기',
+      child: GestureDetector(
+        onTap: () async {
+          final c = await pickColor(context, value ?? presets.first);
+          if (c != null) onPicked(c);
+        },
+        child: Container(
+          width: 32,
+          height: 32,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: custom ? ink : Colors.transparent, width: 1.5),
+          ),
+          child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: custom ? Color(value!) : surface,
+              border: Border.all(color: hairline),
+            ),
+            child: custom ? null : const Icon(Icons.add, size: 14, color: muted),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<int?> pickColor(BuildContext context, int initial) {
+  var hsv = HSVColor.fromColor(Color(initial));
+  return showDialog<int>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, set) {
+        final color = hsv.toColor();
+        final hex = color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase();
+        Widget bar(String label, double value, double max, List<Color> colors, ValueChanged<double> on) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: captionStyle),
+                const SizedBox(height: 6),
+                Container(
+                  height: 28,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    gradient: LinearGradient(colors: colors),
+                    border: Border.all(color: hairline),
+                  ),
+                  child: SliderTheme(
+                    data: SliderTheme.of(ctx).copyWith(
+                      trackHeight: 0,
+                      activeTrackColor: Colors.transparent,
+                      inactiveTrackColor: Colors.transparent,
+                      thumbColor: Colors.white,
+                      overlayShape: SliderComponentShape.noOverlay,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10, elevation: 2),
+                    ),
+                    child: Slider(value: value, max: max, onChanged: (v) => set(() => on(v))),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return AlertDialog(
+          title: const Text('색 고르기'),
+          content: SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: hairline),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text('#$hex', style: const TextStyle(fontSize: 14, color: ink, letterSpacing: 0.5)),
+                  ],
+                ),
+                bar('색상', hsv.hue, 360, [
+                  for (var h = 0; h <= 360; h += 60) HSVColor.fromAHSV(1, h.toDouble(), 0.6, 0.9).toColor(),
+                ], (v) => hsv = hsv.withHue(v)),
+                bar('채도', hsv.saturation, 1, [
+                  hsv.withSaturation(0).toColor(),
+                  hsv.withSaturation(1).toColor(),
+                ], (v) => hsv = hsv.withSaturation(v)),
+                bar('밝기', hsv.value, 1, [Colors.black, hsv.withValue(1).toColor()], (v) => hsv = hsv.withValue(v)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+            TextButton(onPressed: () => Navigator.pop(ctx, color.toARGB32()), child: const Text('고르기')),
+          ],
+        );
+      },
+    ),
+  );
 }

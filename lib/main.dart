@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'media.dart';
 import 'notifier.dart';
 import 'store.dart';
+import 'weather.dart';
 import 'widget_sync.dart';
 import 'ui/character_page.dart';
 import 'ui/characters_page.dart';
@@ -16,6 +17,7 @@ import 'ui/common.dart';
 import 'ui/dday_detail.dart';
 import 'ui/dday_list.dart';
 import 'ui/todo_page.dart';
+import 'ui/weather_badge.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +31,10 @@ Future<void> main() async {
       await makeIconThumb(img);
     }
   }
+  final weather = WeatherService(File('${(await store.dir).path}/weather.json'), store.setForecast);
+  weatherService = weather;
+  await weather.loadCache();
+  unawaited(weather.refresh(current: store.forecast));
   final notifier = Notifier(store);
   await notifier.init();
   notifier.reschedule();
@@ -208,6 +214,7 @@ class _LifecycleState extends State<_Lifecycle> with WidgetsBindingObserver {
       AppScope.of(context).checkIn();
       widget.notifier?.reschedule();
       widget.widgets?.push();
+      weatherService?.refresh(current: AppScope.of(context).forecast);
     } else if (state == AppLifecycleState.paused) {
       widget.widgets?.push();
     }

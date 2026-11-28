@@ -32,7 +32,7 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('디데이를 삭제할까요?'),
-        content: const Text('이 디데이의 덕질 기록과 사진도 함께 삭제되고 되돌릴 수 없어요.'),
+        content: const Text('이 디데이의 일기와 사진도 함께 삭제되고 되돌릴 수 없어요.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
@@ -174,9 +174,9 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
                     Row(
                       children: [
                         const Expanded(child: Text('이 방에는 아직 캐릭터가 없어요', style: captionStyle)),
-                        TextButton(
+                        EdgeButton(
+                          label: '데려오기',
                           onPressed: () => showDdayForm(context, editing: d),
-                          child: const Text('데려오기'),
                         ),
                       ],
                     ),
@@ -306,7 +306,7 @@ class _TodayRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(
-                  wrote ? '기록 완료' : '오늘을 기록하기 →',
+                  wrote ? '일기 완료' : '오늘 일기 쓰기 →',
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: 13,

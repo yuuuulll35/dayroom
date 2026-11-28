@@ -40,6 +40,7 @@ Map<String, List<String>> widgetLines(AppStore s, Character c, DateTime now) {
           todos: s.todos,
           rng: rng,
           care: careAt(c, at.isBefore(now) ? now : at),
+          weather: s.weatherAt(at),
         ),
       );
     }

@@ -124,7 +124,6 @@ class DdayFace extends StatelessWidget {
     final titleRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (d.style.showIcon) ...[Text(d.emoji, style: TextStyle(fontSize: _card ? 14 : 18)), const SizedBox(width: 8)],
         Flexible(
           child: Text(
             d.title,
@@ -133,6 +132,10 @@ class DdayFace extends StatelessWidget {
             style: faceText(d, _card ? 16 : 22, fg).copyWith(shadows: shadows),
           ),
         ),
+        if (d.style.showIcon) ...[
+          SizedBox(width: _card ? 6 : 8),
+          Text(d.emoji, style: TextStyle(fontSize: _card ? 13 : 18)),
+        ],
         if (_card && d.pinned) ...[const SizedBox(width: 6), Icon(Icons.push_pin, size: 12, color: sub)],
       ],
     );
@@ -157,7 +160,7 @@ class DdayFace extends StatelessWidget {
     final pad = _card
         ? const EdgeInsets.fromLTRB(20, 18, 20, 18)
         : EdgeInsets.fromLTRB(28, topInset + 12, 28, 36 + bottomInset);
-    final gap = SizedBox(height: _card ? 8 : 14);
+    final gap = SizedBox(height: _card ? 4 : 10);
 
     final Widget content = switch (d.style.layout) {
       FaceLayout.split => Row(

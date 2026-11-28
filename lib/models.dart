@@ -167,7 +167,11 @@ class Character {
     this.careAt,
     this.persona = 0,
     this.wing = 0,
+    Map<String, List<String>>? weatherLines,
+    Map<String, List<String>>? timeLines,
   }) : customLines = customLines ?? [],
+       weatherLines = weatherLines ?? {},
+       timeLines = timeLines ?? {},
        notify = notify ?? NotifySettings();
 
   final String id;
@@ -182,6 +186,8 @@ class Character {
   DateTime? careAt;
   int persona;
   int wing;
+  Map<String, List<String>> weatherLines;
+  Map<String, List<String>> timeLines;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -196,6 +202,8 @@ class Character {
     'careAt': careAt?.toIso8601String(),
     'persona': persona,
     'wing': wing,
+    'weatherLines': weatherLines,
+    'timeLines': timeLines,
   };
 
   factory Character.fromJson(Map<String, dynamic> j) => Character(
@@ -211,6 +219,8 @@ class Character {
     careAt: j['careAt'] == null ? null : DateTime.tryParse(j['careAt']),
     persona: j['persona'] is int ? (j['persona'] as int).clamp(0, 9) : 0,
     wing: j['persona'] is int && j['wing'] is int ? validWing(j['persona'], j['wing']) : 0,
+    weatherLines: _weatherLines(j['weatherLines']),
+    timeLines: _keyedLines(j['timeLines'], slotKeys),
   );
 }
 
@@ -226,6 +236,7 @@ class NotifySettings {
     this.useTodo = true,
     this.useCustom = true,
     this.useCare = true,
+    this.useWeather = true,
   }) : fixedTimes = fixedTimes ?? [8 * 60, 23 * 60];
 
   bool enabled;
@@ -238,6 +249,7 @@ class NotifySettings {
   bool useTodo;
   bool useCustom;
   bool useCare;
+  bool useWeather;
 
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
@@ -250,6 +262,7 @@ class NotifySettings {
     'useTodo': useTodo,
     'useCustom': useCustom,
     'useCare': useCare,
+    'useWeather': useWeather,
   };
 
   factory NotifySettings.fromJson(Map<String, dynamic> j) {
@@ -274,6 +287,30 @@ class NotifySettings {
       useTodo: j['useTodo'] ?? true,
       useCustom: j['useCustom'] ?? true,
       useCare: j['useCare'] ?? true,
+      useWeather: j['useWeather'] ?? true,
     );
   }
+}
+
+const weatherKeys = ['clear', 'cloudy', 'rain', 'snow', 'hot', 'cold'];
+const slotKeys = ['morning', 'lunch', 'afternoon', 'evening', 'night'];
+const slotNames = {'morning': '아침', 'lunch': '점심', 'afternoon': '오후', 'evening': '저녁', 'night': '밤'};
+const slotHours = {'morning': '5~11시', 'lunch': '11~14시', 'afternoon': '14~18시', 'evening': '18~22시', 'night': '22~5시'};
+
+Map<String, List<String>> _weatherLines(Object? raw) => _keyedLines(raw, weatherKeys);
+
+Map<String, List<String>> _keyedLines(Object? raw, List<String> keys) {
+  final out = <String, List<String>>{};
+  if (raw is! Map) return out;
+  for (final k in keys) {
+    final v = raw[k];
+    if (v is List) {
+      final lines = [
+        for (final s in v)
+          if (s is String && s.trim().isNotEmpty) s,
+      ];
+      if (lines.isNotEmpty) out[k] = lines;
+    }
+  }
+  return out;
 }

@@ -4,6 +4,7 @@ import 'care.dart';
 import 'dday_math.dart';
 import 'models.dart';
 import 'persona.dart';
+import 'weather.dart';
 
 bool hasBatchim(String word) {
   if (word.isEmpty) return false;
@@ -67,6 +68,7 @@ String generateLine({
   required List<Todo> todos,
   required Random rng,
   CareState? care,
+  WeatherKind? weather,
 }) {
   final p = voice(character.persona, character.wing, rng);
   final pool = <String>[];
@@ -77,6 +79,18 @@ String generateLine({
       return me.isNotEmpty && rng.nextBool() ? '${callName(me)}, $l' : l;
     }
     if (l != null) pool.add(l);
+  }
+  if (settings.useWeather && weather != null) {
+    final opts = [...weatherLinesOf(p, weather.name), ...?character.weatherLines[weather.name]];
+    if (opts.isNotEmpty) {
+      final l = opts[rng.nextInt(opts.length)];
+      final urgent = weather == WeatherKind.rain || weather == WeatherKind.snow;
+      if (urgent && rng.nextInt(100) < 35) {
+        final me = character.callMe.trim();
+        return me.isNotEmpty && rng.nextBool() ? '${callName(me)}, $l' : l;
+      }
+      pool.add(l);
+    }
   }
   if (settings.useGreeting) {
     pool.add(pick(p.greet[timeSlot(at.hour)]!, rng));
@@ -91,6 +105,12 @@ String generateLine({
   }
   if (settings.useCustom && character.customLines.isNotEmpty) {
     pool.add(character.customLines[rng.nextInt(character.customLines.length)]);
+  }
+  final timed = character.timeLines[timeSlot(at.hour)];
+  if (settings.useCustom && timed != null && timed.isNotEmpty) {
+    final l = timed[rng.nextInt(timed.length)];
+    if (rng.nextInt(100) < 40) return l;
+    pool.add(l);
   }
   if (pool.isEmpty) {
     pool.add(pick(p.greet[timeSlot(at.hour)]!, rng));

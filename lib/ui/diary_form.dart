@@ -151,7 +151,7 @@ class _DiaryFormState extends State<DiaryForm> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('기록을 삭제할까요?'),
+        title: const Text('일기를 삭제할까요?'),
         content: const Text('사진도 함께 삭제되고 되돌릴 수 없어요.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
@@ -183,7 +183,7 @@ class _DiaryFormState extends State<DiaryForm> {
         appBar: AppBar(
           backgroundColor: paper,
           surfaceTintColor: paper,
-          title: Text(widget.editing == null ? '덕질 기록' : '기록 수정'),
+          title: Text(widget.editing == null ? '일기 쓰기' : '일기 수정'),
           actions: [
             if (widget.editing != null) IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
             TextButton(onPressed: canSave ? _save : null, child: const Text('저장')),
@@ -214,7 +214,7 @@ class _DiaryFormState extends State<DiaryForm> {
                     currentLength > diaryMax - 300 ? Text('$currentLength / $maxLength', style: captionStyle) : null,
                 style: const TextStyle(height: 1.5),
                 decoration: const InputDecoration(
-                  hintText: '오늘의 덕질은 어땠나요?',
+                  hintText: '오늘은 어떤 하루였나요?',
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
