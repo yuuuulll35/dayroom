@@ -5,7 +5,6 @@ import 'package:dayroom/models.dart';
 import 'package:dayroom/persona.dart';
 import 'package:dayroom/persona_yo.dart';
 import 'package:dayroom/tags.dart';
-import 'package:dayroom/weather.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<String> allLines(Persona p) => [

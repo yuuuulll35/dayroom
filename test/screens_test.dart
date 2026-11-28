@@ -10,6 +10,7 @@ import 'package:dayroom/ui/dday_detail.dart';
 import 'package:dayroom/ui/dday_form.dart';
 import 'package:dayroom/ui/dday_list.dart';
 import 'package:dayroom/ui/diary_form.dart';
+import 'package:dayroom/ui/line_import_page.dart';
 import 'package:dayroom/ui/persona_page.dart';
 import 'package:dayroom/ui/todo_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,19 @@ AppStore seeded(Directory dir) {
   s.characters = [
     Character(id: 'c1', name: '아주아주긴이름을가진캐릭터입니다', callMe: '자기', full: 10, fun: 10, careAt: DateTime.now()),
     Character(id: 'c2', name: '하루'),
+    Character(
+      id: 'c3',
+      name: '많은대사',
+      tone: 2,
+      tag: 7,
+      customLines: [for (var i = 0; i < 300; i++) '아주 긴 대사가 들어가면 줄바꿈이 어떻게 되는지 보는 대사 $i'],
+      timeLines: {
+        for (final k in slotKeys) k: [for (var i = 0; i < 30; i++) '$k $i'],
+      },
+      weatherLines: {
+        for (final k in weatherKeys) k: [for (var i = 0; i < 8; i++) '$k $i'],
+      },
+    ),
   ];
   s.mainCharacterId = 'c1';
   s.ddays = [
@@ -55,6 +69,8 @@ void main() {
     '디데이 수정': () => Scaffold(body: DdayForm(editing: null)),
     '기록 쓰기': () => const DiaryForm(ddayId: 'd0'),
     '캐릭터 편집': () => const CharacterEditPage(characterId: 'c1'),
+    '캐릭터 편집(대사 500개)': () => const CharacterEditPage(characterId: 'c3'),
+    '대사 불러오기': () => const LineImportPage(characterId: 'c3'),
     '성격 테스트': () => const PersonaQuizPage(name: '아주아주긴이름을가진캐릭터입니다'),
   };
 

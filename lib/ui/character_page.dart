@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../media.dart';
 import '../limits.dart';
+import '../line_import.dart';
 import '../models.dart';
 import '../notifier.dart';
 import '../persona.dart';
@@ -10,6 +11,7 @@ import '../tags.dart';
 import '../store.dart';
 import '../weather.dart';
 import 'common.dart';
+import 'line_import_page.dart';
 import 'persona_page.dart';
 
 class CharacterEditPage extends StatefulWidget {
@@ -140,10 +142,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     await store.setCharacterImage(_c(store), null);
   }
 
-  int _lineCount(Character c) =>
-      c.customLines.length +
-      c.weatherLines.values.fold<int>(0, (a, l) => a + l.length) +
-      c.timeLines.values.fold<int>(0, (a, l) => a + l.length);
+  int _lineCount(Character c) => lineCountOf(c);
 
   Future<void> _addLine() async {
     final store = AppScope.of(context);
@@ -563,10 +562,16 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             ),
             SectionLabel(
               '내가 쓴 대사 ${_lineCount(c)}',
-              trailing: TextButton.icon(
-                onPressed: _addLine,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('추가'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => openLineImport(context, c),
+                    icon: const Icon(Icons.upload_file, size: 18),
+                    label: const Text('불러오기'),
+                  ),
+                  TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add, size: 18), label: const Text('추가')),
+                ],
               ),
             ),
             Panel(
@@ -575,45 +580,53 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                   ? const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        '캐릭터가 해 줬으면 하는 말을 적어 두면 알림에 섞여 와요. 비 오는 날 같은 날씨별 대사도 넣을 수 있어요.',
+                        '캐릭터가 해 줬으면 하는 말을 적어 두면 알림에 섞여 와요. 비 오는 날 같은 날씨별 대사도 넣을 수 있어요. 많이 넣을 땐 엑셀이나 메모 파일로 불러오면 편해요.',
                         style: TextStyle(color: muted),
                       ),
                     )
                   : Column(
                       children: [
-                        for (final (map, key, tag, list) in [
-                          (null, null, null, c.customLines),
-                          for (final k in weatherKeys)
-                            (
-                              c.weatherLines,
-                              k,
-                              '${weatherNames[WeatherKind.values.byName(k)]}일 때',
-                              c.weatherLines[k] ?? const <String>[],
-                            ),
-                          for (final k in slotKeys)
-                            (c.timeLines, k, '${slotNames[k]}에', c.timeLines[k] ?? const <String>[]),
+                        for (final (map, key, list) in [
+                          (null, 'always', c.customLines),
+                          for (final k in slotKeys) (c.timeLines, k, c.timeLines[k] ?? const <String>[]),
+                          for (final k in weatherKeys) (c.weatherLines, k, c.weatherLines[k] ?? const <String>[]),
                         ])
-                          for (final line in list)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(line),
-                              subtitle: tag == null ? null : Text(tag, style: captionStyle),
-                              trailing: IconButton(
-                                visualDensity: VisualDensity.compact,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
-                                alignment: Alignment.centerRight,
-                                icon: const Icon(Icons.close, size: 18, color: muted),
-                                onPressed: () {
-                                  if (map == null || key == null) {
-                                    c.customLines.remove(line);
-                                  } else {
-                                    map[key]?.remove(line);
-                                    if (map[key]?.isEmpty ?? false) map.remove(key);
-                                  }
-                                  store.save();
-                                },
+                          if (list.isNotEmpty)
+                            ExpansionTile(
+                              key: PageStorageKey('lines-${c.id}-$key'),
+                              tilePadding: EdgeInsets.zero,
+                              childrenPadding: EdgeInsets.zero,
+                              shape: const Border(),
+                              collapsedShape: const Border(),
+                              initiallyExpanded: _lineCount(c) <= 10,
+                              title: Text(
+                                '${labelName(key)} · ${list.length}',
+                                style: const TextStyle(fontSize: 15, color: ink),
                               ),
+                              children: [
+                                for (final line in list)
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    dense: true,
+                                    title: Text(line, style: const TextStyle(fontSize: 14, color: ink)),
+                                    trailing: IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
+                                      alignment: Alignment.centerRight,
+                                      icon: const Icon(Icons.close, size: 18, color: muted),
+                                      onPressed: () {
+                                        if (map == null) {
+                                          c.customLines.remove(line);
+                                        } else {
+                                          map[key]?.remove(line);
+                                          if (map[key]?.isEmpty ?? false) map.remove(key);
+                                        }
+                                        store.save();
+                                      },
+                                    ),
+                                  ),
+                              ],
                             ),
                       ],
                     ),
