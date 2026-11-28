@@ -25,22 +25,27 @@ Future<void> main() async {
   final store = AppStore();
   await store.load();
   await store.checkIn();
+  final weather = WeatherService(File('${(await store.dir).path}/weather.json'), store.setForecast);
+  weatherService = weather;
+  await weather.loadCache();
+  final notifier = Notifier(store);
+  final widgets = WidgetSync(store);
+  runApp(DayroomApp(store: store, notifier: notifier, widgets: widgets));
+  WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_warmUp(store, notifier, widgets, weather)));
+}
+
+Future<void> _warmUp(AppStore store, Notifier notifier, WidgetSync widgets, WeatherService weather) async {
+  await notifier.init();
+  await Future<void>.delayed(const Duration(milliseconds: 1200));
   for (final c in store.characters) {
     final img = c.imagePath;
     if (img != null && !File(iconPathFor(img)).existsSync() && File(img).existsSync()) {
       await makeIconThumb(img);
     }
   }
-  final weather = WeatherService(File('${(await store.dir).path}/weather.json'), store.setForecast);
-  weatherService = weather;
-  await weather.loadCache();
-  unawaited(weather.refresh(current: store.forecast));
-  final notifier = Notifier(store);
-  await notifier.init();
-  notifier.reschedule();
-  final widgets = WidgetSync(store);
-  unawaited(widgets.push());
-  runApp(DayroomApp(store: store, notifier: notifier, widgets: widgets));
+  await notifier.reschedule();
+  await widgets.push();
+  await weather.refresh(current: store.forecast);
 }
 
 final appNavigator = GlobalKey<NavigatorState>();

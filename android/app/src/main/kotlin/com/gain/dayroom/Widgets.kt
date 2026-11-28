@@ -228,9 +228,10 @@ object Widgets {
         v.setOnClickPendingIntent(R.id.root, tapIntent(context, "room", widgetId))
         val r = pickedRoom(p, widgetId)
         if (r == null) {
-            v.setTextViewText(R.id.title, context.getString(R.string.widget_pick_again))
+            v.setTextViewText(R.id.title, context.getString(R.string.widget_room_gone))
             v.setTextViewText(R.id.number, "")
-            v.setTextViewText(R.id.caption, "")
+            v.setTextViewText(R.id.caption, context.getString(R.string.widget_pick_again))
+            v.setTextColor(R.id.caption, 0x991D1C1A.toInt())
             v.setViewVisibility(R.id.bubble, View.GONE)
             v.setImageViewBitmap(R.id.bg, card(context, m, widgetId, null, 0xFFF5F3EF.toInt()))
             v.setTextColor(R.id.title, 0xFF1D1C1A.toInt())

@@ -11,5 +11,6 @@
     <string name="widget_follow_main">★ 대표 캐릭터 (바뀌면 따라가요)</string>
     <string name="widget_no_room">먼저 앱에서 방을 만들어 주세요</string>
     <string name="widget_no_character">먼저 앱에서 캐릭터를 만들어 주세요</string>
-    <string name="widget_pick_again">위젯을 길게 눌러 방을 다시 골라 주세요</string>
+    <string name="widget_room_gone">방이 사라졌어요</string>
+    <string name="widget_pick_again">위젯을 길게 눌러 다른 방을 골라 주세요</string>
 </resources>

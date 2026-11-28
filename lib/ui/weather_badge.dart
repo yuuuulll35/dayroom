@@ -26,7 +26,7 @@ class WeatherBadge extends StatelessWidget {
     if (f == null) {
       showNotice(context, '날씨를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
     } else if (f.approx) {
-      showNotice(context, '위치 권한이 없어서 서울 날씨를 보여 줘요.');
+      showNotice(context, '위치를 알 수 없어서 서울 날씨를 보여 줘요. 위치 권한과 위치 기능을 확인해 주세요.');
     }
   }
 

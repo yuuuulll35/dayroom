@@ -65,7 +65,7 @@ void main() {
     expect(loadMs, lessThan(1500));
   });
 
-  test('알림 예약은 한도(450) 안이고 id가 겹치지 않으며 빨리 계산된다', () {
+  test('알림 예약은 한도(200) 안이고 id가 겹치지 않으며 빨리 계산된다', () {
     final s = bigStore(tmp);
     final sw = Stopwatch()..start();
     final plan = planNotices(s, DateTime(2026, 11, 28, 0, 1));

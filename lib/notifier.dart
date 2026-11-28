@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:async';
 import 'dart:math';
@@ -5,7 +6,7 @@ import 'dart:math';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'care.dart';
@@ -16,7 +17,7 @@ import 'models.dart';
 import 'store.dart';
 
 const scheduleDays = 14;
-const maxScheduled = 450;
+const maxScheduled = 200;
 const _maxPerDay = 30;
 
 class PlannedNotice {
@@ -163,8 +164,11 @@ class Notifier {
   final _plugin = FlutterLocalNotificationsPlugin();
   Timer? _debounce;
   bool _ready = false;
+  Future<void>? _init;
 
-  Future<void> init() async {
+  Future<void> init() => _init ??= _doInit();
+
+  Future<void> _doInit() async {
     tzdata.initializeTimeZones();
     try {
       final info = await FlutterTimezone.getLocalTimezone();
@@ -182,7 +186,10 @@ class Notifier {
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
-  Future<bool> requestPermission() async => await _android?.requestNotificationsPermission() ?? false;
+  Future<bool> requestPermission() async {
+    await init();
+    return await _android?.requestNotificationsPermission() ?? false;
+  }
 
   Future<bool> exactAllowed() async => await _android?.canScheduleExactNotifications() ?? false;
 
@@ -198,11 +205,18 @@ class Notifier {
 
   static const _chars = MethodChannel('dayroom/chars');
   Map<String, String> _avatars = {};
+  Set<String> _shortcuts = {};
 
   Future<void> _syncCharacters() async {
+    final mainId = store.mainCharacter?.id;
+    final ordered = [...store.characters]
+      ..sort((a, b) {
+        int rank(Character c) => c.id == mainId ? 0 : (c.notify.enabled ? 1 : 2);
+        return rank(a).compareTo(rank(b));
+      });
     try {
-      final r = await _chars.invokeMapMethod<String, String>('sync', [
-        for (final c in store.characters)
+      final r = await _chars.invokeMapMethod<String, Object?>('sync', [
+        for (final c in ordered)
           {
             'id': c.id,
             'name': c.name,
@@ -212,9 +226,13 @@ class Notifier {
                 : null,
           },
       ]);
-      _avatars = r ?? {};
+      final avatars = r?['avatars'];
+      final shortcuts = r?['shortcuts'];
+      _avatars = avatars is Map ? {for (final e in avatars.entries) '${e.key}': '${e.value}'} : {};
+      _shortcuts = shortcuts is List ? {for (final s in shortcuts) '$s'} : {};
     } catch (_) {
       _avatars = {};
+      _shortcuts = {};
     }
   }
 
@@ -236,7 +254,7 @@ class Notifier {
         priority: Priority.high,
         icon: 'ic_stat_dayroom',
         category: AndroidNotificationCategory.message,
-        shortcutId: avatar == null ? null : 'char_${c.id}',
+        shortcutId: _shortcuts.contains(c.id) ? 'char_${c.id}' : null,
         largeIcon: avatar == null ? null : FilePathAndroidBitmap(avatar),
         styleInformation: MessagingStyleInformation(
           Person(name: me.isEmpty ? '나' : me, key: 'me'),
@@ -249,15 +267,68 @@ class Notifier {
 
   String _title(Character c) => c.name;
 
+  bool _running = false;
+  bool _again = false;
+  int _count = 0;
+  Map<int, String>? _sent;
+
+  Future<File> get _sentFile async => File('${(await store.dir).path}/scheduled.json');
+
   Future<int> reschedule() async {
     if (!_ready || !store.loaded) return 0;
+    if (_running) {
+      _again = true;
+      return _count;
+    }
+    _running = true;
+    try {
+      do {
+        _again = false;
+        _count = await _rescheduleOnce();
+      } while (_again);
+    } finally {
+      _running = false;
+    }
+    return _count;
+  }
+
+  Future<int> _rescheduleOnce() async {
     await _syncCharacters();
-    await _plugin.cancelAllPendingNotifications();
     final plan = planNotices(store, DateTime.now());
-    final mode = await exactAllowed()
-        ? AndroidScheduleMode.exactAllowWhileIdle
-        : AndroidScheduleMode.inexactAllowWhileIdle;
+    final exact = await exactAllowed();
+    final mode = exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
+    final pending = {for (final r in await _plugin.pendingNotificationRequests()) r.id};
+    var sent = _sent;
+    if (sent == null) {
+      sent = <int, String>{};
+      try {
+        final raw = jsonDecode(await (await _sentFile).readAsString());
+        if (raw is Map) {
+          for (final e in raw.entries) {
+            final id = int.tryParse('${e.key}');
+            if (id != null && e.value is String) sent[id] = e.value as String;
+          }
+        }
+      } catch (_) {}
+    }
+    sent.removeWhere((id, _) => !pending.contains(id));
+    final next = <int, String>{};
     for (final p in plan) {
+      next[p.id] = [
+        p.at.millisecondsSinceEpoch,
+        p.character.id,
+        p.character.name,
+        p.body,
+        _avatars[p.character.id] ?? '',
+        _shortcuts.contains(p.character.id),
+        exact,
+      ].join('|');
+    }
+    for (final id in pending) {
+      if (!next.containsKey(id)) await _plugin.cancel(id: id);
+    }
+    for (final p in plan) {
+      if (sent[p.id] == next[p.id]) continue;
       await _plugin.zonedSchedule(
         id: p.id,
         scheduledDate: tz.TZDateTime.from(p.at, tz.local),
@@ -267,10 +338,15 @@ class Notifier {
         body: p.body,
       );
     }
+    _sent = next;
+    try {
+      await (await _sentFile).writeAsString(jsonEncode({for (final e in next.entries) '${e.key}': e.value}));
+    } catch (_) {}
     return plan.length;
   }
 
   Future<void> sendNow(Character c) async {
+    await init();
     final body = lineFor(store, c, DateTime.now(), Random());
     if (_avatars.isEmpty) await _syncCharacters();
     await _plugin.show(id: 0, title: _title(c), body: body, notificationDetails: _details(c, body, DateTime.now()));

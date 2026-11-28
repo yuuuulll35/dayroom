@@ -1,3 +1,6 @@
+import 'package:characters/characters.dart';
+
+import 'limits.dart';
 import 'persona.dart';
 
 enum DdayMode { since, countdown }
@@ -48,20 +51,25 @@ class Dday {
     'milestoneAlert': milestoneAlert,
   };
 
-  factory Dday.fromJson(Map<String, dynamic> j) => Dday(
-    id: j['id'],
-    title: j['title'],
-    date: dateOnly(DateTime.parse(j['date'])),
-    mode: DdayMode.values.byName(j['mode'] ?? 'since'),
-    emoji: j['emoji'] ?? '❤️',
-    color: j['color'] ?? 0xFFF4B6C2,
-    pinned: j['pinned'] ?? false,
-    characterId: j['characterId'],
-    photoPath: j['photoPath'],
-    photoFocusY: (j['photoFocusY'] ?? 0).toDouble(),
-    style: j['style'] == null ? null : DdayStyle.fromJson(j['style']),
-    milestoneAlert: j['milestoneAlert'] ?? true,
-  );
+  factory Dday.fromJson(Map<String, dynamic> j) {
+    final date = _date(j['date']);
+    if (date == null) throw const FormatException('bad date');
+    final style = _map(j['style']);
+    return Dday(
+      id: _req(j['id'], 'id'),
+      title: _text(j['title'], '제목 없음', titleMax),
+      date: dateOnly(date),
+      mode: DdayMode.values.asNameMap()[j['mode']] ?? DdayMode.since,
+      emoji: j['emoji'] is String ? singleEmoji(j['emoji']) ?? '❤️' : '❤️',
+      color: _int(j['color']) ?? 0xFFF4B6C2,
+      pinned: _flag(j['pinned'], false),
+      characterId: j['characterId'] is String ? j['characterId'] : null,
+      photoPath: j['photoPath'] is String ? j['photoPath'] : null,
+      photoFocusY: _num(j['photoFocusY'], 0, -1, 1),
+      style: style == null ? null : DdayStyle.fromJson(style),
+      milestoneAlert: _flag(j['milestoneAlert'], true),
+    );
+  }
 }
 
 enum FaceLayout { split, bottom, center, corner }
@@ -104,13 +112,13 @@ class DdayStyle {
 
   factory DdayStyle.fromJson(Map<String, dynamic> j) => DdayStyle(
     layout: FaceLayout.values.asNameMap()[j['layout']] ?? FaceLayout.split,
-    showIcon: j['showIcon'] ?? true,
-    overlayColor: j['overlayColor'] ?? 0xFF000000,
-    overlayOpacity: (j['overlayOpacity'] ?? 0.42).toDouble(),
-    blur: j['blur'] ?? true,
+    showIcon: _flag(j['showIcon'], true),
+    overlayColor: _int(j['overlayColor']) ?? 0xFF000000,
+    overlayOpacity: _num(j['overlayOpacity'], 0.42, 0, 0.85),
+    blur: _flag(j['blur'], true),
     font: FaceFont.values.asNameMap()[j['font']] ?? FaceFont.light,
-    fontColor: j['fontColor'],
-    fontScale: (j['fontScale'] ?? 1.0).toDouble(),
+    fontColor: _int(j['fontColor']),
+    fontScale: _num(j['fontScale'], 1.0, 0.8, 1.3),
   );
 }
 
@@ -132,13 +140,22 @@ class DiaryEntry {
     'photos': photos,
   };
 
-  factory DiaryEntry.fromJson(Map<String, dynamic> j) => DiaryEntry(
-    id: j['id'],
-    ddayId: j['ddayId'],
-    date: dateOnly(DateTime.parse(j['date'])),
-    text: j['text'] ?? '',
-    photos: List<String>.from(j['photos'] ?? const []),
-  );
+  factory DiaryEntry.fromJson(Map<String, dynamic> j) {
+    final raw = j['text'] is String ? j['text'] as String : '';
+    final chars = raw.characters;
+    return DiaryEntry(
+      id: _req(j['id'], 'id'),
+      ddayId: _req(j['ddayId'], 'ddayId'),
+      date: dateOnly(_date(j['date']) ?? DateTime.now()),
+      text: chars.length > diaryMax ? chars.take(diaryMax).toString() : raw,
+      photos: j['photos'] is List
+          ? [
+              for (final p in j['photos'] as List)
+                if (p is String && p.isNotEmpty) p,
+            ]
+          : <String>[],
+    );
+  }
 }
 
 class Todo {
@@ -150,7 +167,11 @@ class Todo {
 
   Map<String, dynamic> toJson() => {'id': id, 'text': text, 'done': done};
 
-  factory Todo.fromJson(Map<String, dynamic> j) => Todo(id: j['id'], text: j['text'], done: j['done'] ?? false);
+  factory Todo.fromJson(Map<String, dynamic> j) {
+    final text = _text(j['text'], '', todoMax);
+    if (text.isEmpty) throw const FormatException('empty todo');
+    return Todo(id: _req(j['id'], 'id'), text: text, done: _flag(j['done'], false));
+  }
 }
 
 class Character {
@@ -206,22 +227,25 @@ class Character {
     'timeLines': timeLines,
   };
 
-  factory Character.fromJson(Map<String, dynamic> j) => Character(
-    id: j['id'] ?? 'main',
-    name: j['name'] ?? '모리',
-    callMe: j['callMe'] ?? '',
-    emoji: j['emoji'] ?? '🐥',
-    imagePath: j['imagePath'],
-    customLines: List<String>.from(j['customLines'] ?? const []),
-    notify: j['notify'] == null ? null : NotifySettings.fromJson(j['notify']),
-    full: (j['full'] ?? 80).toDouble(),
-    fun: (j['fun'] ?? 80).toDouble(),
-    careAt: j['careAt'] == null ? null : DateTime.tryParse(j['careAt']),
-    persona: j['persona'] is int ? (j['persona'] as int).clamp(0, 9) : 0,
-    wing: j['persona'] is int && j['wing'] is int ? validWing(j['persona'], j['wing']) : 0,
-    weatherLines: _weatherLines(j['weatherLines']),
-    timeLines: _keyedLines(j['timeLines'], slotKeys),
-  );
+  factory Character.fromJson(Map<String, dynamic> j) {
+    final notify = _map(j['notify']);
+    return Character(
+      id: j['id'] is String && (j['id'] as String).isNotEmpty ? j['id'] : 'main',
+      name: _text(j['name'], '캐릭터', characterNameMax),
+      callMe: _text(j['callMe'], '', callMeMax),
+      emoji: j['emoji'] is String ? singleEmoji(j['emoji']) ?? '🐥' : '🐥',
+      imagePath: j['imagePath'] is String ? j['imagePath'] : null,
+      customLines: _lines(j['customLines']),
+      notify: notify == null ? null : NotifySettings.fromJson(notify),
+      full: _num(j['full'], 80, 0, 100),
+      fun: _num(j['fun'], 80, 0, 100),
+      careAt: _date(j['careAt']),
+      persona: j['persona'] is int ? (j['persona'] as int).clamp(0, 9) : 0,
+      wing: j['persona'] is int && j['wing'] is int ? validWing(j['persona'], j['wing']) : 0,
+      weatherLines: _weatherLines(j['weatherLines']),
+      timeLines: _keyedLines(j['timeLines'], slotKeys),
+    );
+  }
 }
 
 class NotifySettings {
@@ -267,7 +291,7 @@ class NotifySettings {
 
   factory NotifySettings.fromJson(Map<String, dynamic> j) {
     final times = <int>{
-      for (final v in (j['fixedTimes'] as List?) ?? const [480, 1380])
+      for (final v in (j['fixedTimes'] is List ? j['fixedTimes'] as List : const [480, 1380]))
         if (v is int && v >= 0 && v < 1440) v,
     }.toList()..sort();
     var start = j['randomStart'] is int ? (j['randomStart'] as int).clamp(0, 1439) : 600;
@@ -277,17 +301,17 @@ class NotifySettings {
       end = 1320;
     }
     return NotifySettings(
-      enabled: j['enabled'] ?? true,
+      enabled: _flag(j['enabled'], true),
       fixedTimes: times.take(12).toList(),
       randomPerDay: j['randomPerDay'] is int ? (j['randomPerDay'] as int).clamp(0, 10) : 2,
       randomStart: start,
       randomEnd: end,
-      useGreeting: j['useGreeting'] ?? true,
-      useDday: j['useDday'] ?? true,
-      useTodo: j['useTodo'] ?? true,
-      useCustom: j['useCustom'] ?? true,
-      useCare: j['useCare'] ?? true,
-      useWeather: j['useWeather'] ?? true,
+      useGreeting: _flag(j['useGreeting'], true),
+      useDday: _flag(j['useDday'], true),
+      useTodo: _flag(j['useTodo'], true),
+      useCustom: _flag(j['useCustom'], true),
+      useCare: _flag(j['useCare'], true),
+      useWeather: _flag(j['useWeather'], true),
     );
   }
 }
@@ -305,12 +329,37 @@ Map<String, List<String>> _keyedLines(Object? raw, List<String> keys) {
   for (final k in keys) {
     final v = raw[k];
     if (v is List) {
-      final lines = [
-        for (final s in v)
-          if (s is String && s.trim().isNotEmpty) s,
-      ];
+      final lines = _lines(v);
       if (lines.isNotEmpty) out[k] = lines;
     }
   }
   return out;
 }
+
+String _req(Object? v, String field) {
+  if (v is String && v.isNotEmpty) return v;
+  throw FormatException('missing $field');
+}
+
+String _text(Object? v, String fallback, int max) {
+  if (v is! String) return fallback;
+  final t = clean(v, max);
+  return t.isEmpty ? fallback : t;
+}
+
+double _num(Object? v, double fallback, double lo, double hi) => v is num ? v.toDouble().clamp(lo, hi) : fallback;
+
+bool _flag(Object? v, bool fallback) => v is bool ? v : fallback;
+
+int? _int(Object? v) => v is int ? v : null;
+
+DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
+List<String> _lines(Object? v, {int max = lineMax, int count = linesMaxCount}) => v is List
+    ? [
+        for (final s in v)
+          if (s is String && s.trim().isNotEmpty) clean(s, max),
+      ].take(count).toList()
+    : <String>[];
+
+Map<String, dynamic>? _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : null;

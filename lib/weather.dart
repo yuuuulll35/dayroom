@@ -150,15 +150,15 @@ class WeatherService {
       if (perm == LocationPermission.always || perm == LocationPermission.whileInUse) {
         Position? pos;
         try {
-          pos =
-              await Geolocator.getLastKnownPosition() ??
-              await Geolocator.getCurrentPosition(
-                locationSettings: const LocationSettings(
-                  accuracy: LocationAccuracy.low,
-                  timeLimit: Duration(seconds: 8),
-                ),
-              );
+          pos = await Geolocator.getLastKnownPosition();
         } catch (_) {}
+        if (pos == null || DateTime.now().difference(pos.timestamp) > const Duration(hours: 6)) {
+          try {
+            pos = await Geolocator.getCurrentPosition(
+              locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 8)),
+            );
+          } catch (_) {}
+        }
         if (pos != null) {
           lat = (pos.latitude * 100).round() / 100;
           lon = (pos.longitude * 100).round() / 100;
