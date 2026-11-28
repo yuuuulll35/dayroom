@@ -188,6 +188,8 @@ class Character {
     this.careAt,
     this.persona = 0,
     this.wing = 0,
+    this.tone = 0,
+    this.tag = 0,
     Map<String, List<String>>? weatherLines,
     Map<String, List<String>>? timeLines,
   }) : customLines = customLines ?? [],
@@ -207,6 +209,8 @@ class Character {
   DateTime? careAt;
   int persona;
   int wing;
+  int tone;
+  int tag;
   Map<String, List<String>> weatherLines;
   Map<String, List<String>> timeLines;
 
@@ -223,6 +227,8 @@ class Character {
     'careAt': careAt?.toIso8601String(),
     'persona': persona,
     'wing': wing,
+    'tone': tone,
+    'tag': tag,
     'weatherLines': weatherLines,
     'timeLines': timeLines,
   };
@@ -242,6 +248,8 @@ class Character {
       careAt: _date(j['careAt']),
       persona: j['persona'] is int ? (j['persona'] as int).clamp(0, 9) : 0,
       wing: j['persona'] is int && j['wing'] is int ? validWing(j['persona'], j['wing']) : 0,
+      tone: validTone(j['tone']),
+      tag: validTag(j['tag']),
       weatherLines: _weatherLines(j['weatherLines']),
       timeLines: _keyedLines(j['timeLines'], slotKeys),
     );

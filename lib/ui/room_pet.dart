@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../care.dart';
 import '../models.dart';
 import '../notifier.dart';
-import '../persona.dart';
+import '../lines.dart';
 import '../pet_sim.dart';
 import 'common.dart';
 
@@ -104,7 +104,7 @@ class RoomPetState extends State<RoomPet> with SingleTickerProviderStateMixin {
     if (_selfTalk <= 0) {
       _selfTalk = 20 + _rng.nextDouble() * 25;
       if (_bubble == null && (care.hungry || care.bored || _rng.nextDouble() < 0.35)) {
-        final line = careLine(care, _rng, voice(widget.character.persona, widget.character.wing, _rng));
+        final line = careLine(care, _rng, voiceOf(widget.character, _rng));
         if (line != null) say(line);
       }
     }

@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'persona_yo.dart';
+import 'tags.dart';
+
 class Persona {
   const Persona({
     required this.type,
@@ -18,6 +21,8 @@ class Persona {
     required this.tired,
     required this.checkIn,
     required this.todo,
+    this.polite = false,
+    this.weather,
   });
 
   final int type;
@@ -36,6 +41,8 @@ class Persona {
   final List<String> tired;
   final List<String> checkIn;
   final List<String> todo;
+  final bool polite;
+  final Map<String, List<String>>? weather;
 
   String get label => type == 0 ? name : '$type번 · $name';
 }
@@ -376,10 +383,24 @@ String personaLabel(int type, int wing) {
 
 const wingShare = 30;
 
-Persona voice(int type, int wing, Random rng) {
+const tagShare = 40;
+
+const toneNames = ['반말', '존댓말', '반존대'];
+const toneDescs = ['편하게 반말로 말해요', '처음부터 끝까지 존댓말을 써요', '존댓말과 반말을 오가요'];
+
+int validTone(Object? v) => v is int && v >= 0 && v < toneNames.length ? v : 0;
+
+int validTag(Object? v) => v is int && v >= 1 && v <= tagVoices.length ? v : 0;
+
+String tagName(int tag) => tag == 0 ? '없음' : tagVoices[tag - 1].name;
+
+Persona voice(int type, int wing, Random rng, {int tone = 0, int tag = 0}) {
+  final polite = tone == 1 || (tone == 2 && rng.nextBool());
+  final t = validTag(tag);
+  if (t != 0 && rng.nextInt(100) < tagShare) return (polite ? tagVoicesYo : tagVoices)[t - 1];
   final w = validWing(type, wing);
-  if (w != 0 && rng.nextInt(100) < wingShare) return personas[w];
-  return personaOf(type);
+  final base = w != 0 && rng.nextInt(100) < wingShare ? w : personaOf(type).type;
+  return (polite ? personasYo : personas)[base];
 }
 
 int quizWing(List<int> picks, int type) {
@@ -478,4 +499,6 @@ const personaWeather = <int, Map<String, List<String>>>{
 };
 
 List<String> weatherLinesOf(Persona p, String kind) =>
-    personaWeather[p.type]?[kind] ?? personaWeather[0]![kind] ?? const [];
+    p.weather?[kind] ??
+    (p.polite ? personasYo[0].weather![kind] : (personaWeather[p.type]?[kind] ?? personaWeather[0]![kind])) ??
+    const [];
