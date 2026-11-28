@@ -1,0 +1,328 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
+
+import 'care.dart';
+import 'limits.dart';
+import 'media.dart';
+import 'models.dart';
+import 'persona.dart';
+
+const _uuid = Uuid();
+String newId() => _uuid.v4();
+
+class AppStore extends ChangeNotifier {
+  AppStore([this._dir]);
+
+  Directory? _dir;
+  List<Dday> ddays = [];
+  List<DiaryEntry> diary = [];
+  List<Todo> todos = [];
+  List<Character> characters = [Character()];
+  String? mainCharacterId;
+  Set<String> attendance = {};
+  bool justCheckedIn = false;
+  bool loaded = false;
+
+  int get streak => streakOf(attendance, DateTime.now());
+
+  Future<bool> checkIn([DateTime? now]) async {
+    final t = now ?? DateTime.now();
+    final key = dayKey(t);
+    if (attendance.contains(key)) return false;
+    attendance.add(key);
+    justCheckedIn = true;
+    for (final c in characters) {
+      applyCare(c, t, fun: 15);
+    }
+    await save();
+    return true;
+  }
+
+  String? _lastFood;
+  String? _lastToy;
+
+  static String _pickNew(List<String> items, String? last, Random rng) {
+    final pool = items.where((e) => e != last).toList();
+    return pool[rng.nextInt(pool.length)];
+  }
+
+  Future<(String, String)> feed(Character c, Random rng, [DateTime? now]) async {
+    final t = now ?? DateTime.now();
+    final before = careAt(c, t);
+    final food = _pickNew(foods, _lastFood, rng);
+    _lastFood = food;
+    applyCare(c, t, full: before.full >= 90 ? 0 : 35, fun: 3);
+    await save();
+    return (feedReaction(before, food, rng, voice(c.persona, c.wing, rng)), food);
+  }
+
+  Future<(String, String)> play(Character c, Random rng, [DateTime? now]) async {
+    final t = now ?? DateTime.now();
+    final before = careAt(c, t);
+    final toy = _pickNew(toys, _lastToy, rng);
+    _lastToy = toy;
+    applyCare(c, t, fun: before.fun >= 90 ? 0 : 30, full: -5);
+    await save();
+    return (playReaction(before, toy, rng, voice(c.persona, c.wing, rng)), toy);
+  }
+
+  Future<Directory> get dir async => _dir ??= await getApplicationDocumentsDirectory();
+
+  Future<File> get _file async => File('${(await dir).path}/dayroom.json');
+
+  static List<T> _parseList<T>(Object? raw, T Function(Map<String, dynamic>) parse) {
+    if (raw is! List) return [];
+    final out = <T>[];
+    for (final e in raw) {
+      try {
+        if (e is Map<String, dynamic>) out.add(parse(e));
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  Future<Map<String, dynamic>?> _readJson(File f) async {
+    try {
+      if (!await f.exists()) return null;
+      final j = jsonDecode(await f.readAsString());
+      return j is Map<String, dynamic> ? j : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> load() async {
+    final f = await _file;
+    final bak = File('${f.path}.bak');
+    var j = await _readJson(f);
+    if (j == null && await f.exists()) {
+      await f.rename('${f.path}.corrupt-${DateTime.now().millisecondsSinceEpoch}');
+      j = await _readJson(bak);
+    }
+    if (j != null) {
+      ddays = _parseList(j['ddays'], Dday.fromJson);
+      diary = _parseList(j['diary'], DiaryEntry.fromJson);
+      todos = _parseList(j['todos'], Todo.fromJson);
+      if (j['characters'] != null) {
+        final cs = _parseList(j['characters'], Character.fromJson);
+        if (cs.isNotEmpty) characters = cs;
+      } else if (j['character'] is Map<String, dynamic>) {
+        try {
+          final c = Character.fromJson(j['character']);
+          if (j['notify'] is Map<String, dynamic>) c.notify = NotifySettings.fromJson(j['notify']);
+          characters = [c];
+        } catch (_) {}
+      }
+      final main = j['mainCharacterId'];
+      mainCharacterId = main is String ? main : null;
+      final att = j['attendance'];
+      attendance = att is List ? att.whereType<String>().toSet() : {};
+    }
+    loaded = true;
+    notifyListeners();
+  }
+
+  Future<void>? _writing;
+  bool _dirty = false;
+
+  Future<void> save() {
+    notifyListeners();
+    _dirty = true;
+    return _writing ??= _flush();
+  }
+
+  Future<void> _flush() async {
+    try {
+      while (_dirty) {
+        _dirty = false;
+        final f = await _file;
+        final tmp = File('${f.path}.tmp');
+        final body = jsonEncode({
+          'ddays': [for (final d in ddays) d.toJson()],
+          'diary': [for (final e in diary) e.toJson()],
+          'todos': [for (final t in todos) t.toJson()],
+          'characters': [for (final c in characters) c.toJson()],
+          'mainCharacterId': mainCharacterId,
+          'attendance': attendance.toList()..sort(),
+        });
+        await tmp.writeAsString(body, flush: true);
+        if (await f.exists()) await f.copy('${f.path}.bak');
+        await tmp.rename(f.path);
+      }
+    } finally {
+      _writing = null;
+    }
+  }
+
+  Future<ImportResult> importImage(String sourcePath) async {
+    final d = Directory('${(await dir).path}/images');
+    await d.create(recursive: true);
+    return prepareImage(sourcePath, '${d.path}/${newId()}');
+  }
+
+  Future<void> deleteFile(String? path) => _deleteFile(path);
+
+  Future<void> _deleteFile(String? path) async {
+    if (path == null) return;
+    final f = File(path);
+    if (await f.exists()) await f.delete();
+  }
+
+  List<Dday> get sortedDdays {
+    final list = [...ddays];
+    list.sort((a, b) {
+      if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+      return a.date.compareTo(b.date);
+    });
+    return list;
+  }
+
+  Dday? ddayById(String id) {
+    for (final d in ddays) {
+      if (d.id == id) return d;
+    }
+    return null;
+  }
+
+  List<DiaryEntry> diaryFor(String ddayId) {
+    final list = diary.where((e) => e.ddayId == ddayId).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  Future<void> upsertDday(Dday d) async {
+    final i = ddays.indexWhere((x) => x.id == d.id);
+    if (i >= 0) {
+      final old = ddays[i].photoPath;
+      if (old != null && old != d.photoPath) await _deleteFile(old);
+      ddays[i] = d;
+    } else {
+      ddays.add(d);
+    }
+    await save();
+  }
+
+  Future<void> deleteDday(String id) async {
+    for (final e in diary.where((e) => e.ddayId == id)) {
+      for (final p in e.photos) {
+        await _deleteFile(p);
+      }
+    }
+    diary.removeWhere((e) => e.ddayId == id);
+    await _deleteFile(ddayById(id)?.photoPath);
+    ddays.removeWhere((d) => d.id == id);
+    await save();
+  }
+
+  Future<void> upsertDiary(DiaryEntry e, {List<String> removedPhotos = const []}) async {
+    for (final p in removedPhotos) {
+      await _deleteFile(p);
+    }
+    final i = diary.indexWhere((x) => x.id == e.id);
+    if (i >= 0) {
+      diary[i] = e;
+    } else {
+      diary.add(e);
+    }
+    await save();
+  }
+
+  Future<void> deleteDiary(String id) async {
+    final e = diary.firstWhere((x) => x.id == id);
+    for (final p in e.photos) {
+      await _deleteFile(p);
+    }
+    diary.removeWhere((x) => x.id == id);
+    await save();
+  }
+
+  bool get canAddTodo => todos.length < todosMaxCount;
+  bool get canAddCharacter => characters.length < charactersMaxCount;
+  bool get canAddDday => ddays.length < ddaysMaxCount;
+
+  Future<bool> addTodo(String text) async {
+    final t = clean(text, todoMax);
+    if (t.isEmpty || !canAddTodo) return false;
+    todos.add(Todo(id: newId(), text: t));
+    await save();
+    return true;
+  }
+
+  Future<void> toggleTodo(String id) async {
+    final t = todos.firstWhere((x) => x.id == id);
+    t.done = !t.done;
+    await save();
+  }
+
+  Future<void> deleteTodo(String id) async {
+    todos.removeWhere((x) => x.id == id);
+    await save();
+  }
+
+  Future<void> clearDoneTodos() async {
+    todos.removeWhere((x) => x.done);
+    await save();
+  }
+
+  Character? characterById(String? id) {
+    if (id == null) return null;
+    for (final c in characters) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Character? get mainCharacter => characterById(mainCharacterId) ?? (characters.isEmpty ? null : characters.first);
+
+  List<Dday> roomsOf(String characterId) => ddays.where((d) => d.characterId == characterId).toList();
+
+  Future<Character> createCharacter({required String name, String emoji = '🐥'}) async {
+    final c = Character(id: newId(), name: name, emoji: emoji);
+    characters.add(c);
+    await save();
+    return c;
+  }
+
+  Future<void> setMain(String id) async {
+    mainCharacterId = id;
+    await save();
+  }
+
+  Future<void> deleteCharacter(String id) async {
+    final c = characterById(id);
+    if (c == null) return;
+    await _deleteFile(c.imagePath);
+    if (c.imagePath != null) await _deleteFile(iconPathFor(c.imagePath!));
+    characters.removeWhere((x) => x.id == id);
+    for (final d in ddays) {
+      if (d.characterId == id) d.characterId = null;
+    }
+    if (mainCharacterId == id) mainCharacterId = null;
+    await save();
+  }
+
+  Future<ImportProblem?> setCharacterImage(
+    Character c,
+    String? sourcePath, {
+    Future<String?> Function(String path)? makeIcon,
+  }) async {
+    final old = c.imagePath;
+    if (sourcePath != null) {
+      final r = await importImage(sourcePath);
+      if (r.path == null) return r.problem;
+      c.imagePath = r.path;
+    } else {
+      c.imagePath = null;
+    }
+    if (c.imagePath != null && makeIcon != null) await makeIcon(c.imagePath!);
+    await _deleteFile(old);
+    if (old != null) await _deleteFile(iconPathFor(old));
+    await save();
+    return null;
+  }
+}
