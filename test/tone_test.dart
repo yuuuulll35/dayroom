@@ -137,11 +137,11 @@ void main() {
           useTodo: false,
         ),
         at: DateTime(2026, 11, 28, 9),
-        ddays: [Dday(id: 'd', title: '여행', date: DateTime(2026, 12, 20), mode: DdayMode.countdown)],
+        ddays: [Dday(id: 'd', title: '여행', date: DateTime(2026, 12, 2), mode: DdayMode.countdown)],
         todos: const [],
         rng: rng,
       );
-      expect(l, endsWith('남았어요'));
+      expect(l, contains('남았어요'));
       expect(l.startsWith('선배, ') || l.startsWith('여행'), isTrue, reason: l);
     }
   });

@@ -30,30 +30,30 @@ String timeSlot(int hour) {
   return 'night';
 }
 
-String? _ddayLine(List<Dday> ddays, DateTime at, Random rng, bool yo) {
-  if (ddays.isEmpty) return null;
-  final d = ddays[rng.nextInt(ddays.length)];
+const ddaySoonDays = 7;
+
+String? _ddayAbout(Dday d, DateTime at, bool yo) {
   final left = yo ? '남았어요' : '남았어';
   final soon = upcomingMilestones(d, at, count: 1);
-  if (soon.isNotEmpty && soon.first.daysLeft == 0) {
+  if (soon.isEmpty || soon.first.daysLeft > ddaySoonDays) return null;
+  final m = soon.first;
+  if (m.daysLeft == 0) {
     return d.mode == DdayMode.countdown
         ? '오늘이 바로 ${isWord(d.title, yo)}!'
-        : '오늘 ${d.title} ${isWord(soon.first.label, yo)}! ${yo ? '축하해요' : '축하해'}';
+        : '오늘 ${d.title} ${isWord(m.label, yo)}! ${yo ? '축하해요' : '축하해'}';
   }
-  if (soon.isNotEmpty && soon.first.daysLeft <= 7) {
-    final m = soon.first;
-    return d.mode == DdayMode.countdown
-        ? '${d.title}까지 ${m.daysLeft}일 $left!'
-        : '${d.title} ${m.label}까지 ${m.daysLeft}일 $left!';
+  if (m.daysLeft == 1) {
+    return d.mode == DdayMode.countdown ? '내일이 ${isWord(d.title, yo)}!' : '내일이 ${d.title} ${isWord(m.label, yo)}!';
   }
-  if (d.mode == DdayMode.since) {
-    final n = sinceCount(d, at);
-    if (n < 1) return '${d.title}까지 ${1 - n}일 $left';
-    return '${d.title} 오늘로 ${isWord('$n일째', yo)}';
-  }
-  final diff = daysBetween(at, d.date);
-  if (diff > 0) return '${d.title}까지 $diff일 $left';
-  return '${d.title}에서 벌써 ${-diff}일 ${yo ? '지났네요' : '지났네'}';
+  return d.mode == DdayMode.countdown
+      ? '${d.title}까지 ${m.daysLeft}일 $left!'
+      : '${d.title} ${m.label}까지 ${m.daysLeft}일 $left!';
+}
+
+String? _ddayLine(List<Dday> ddays, DateTime at, Random rng, bool yo) {
+  final lines = [for (final d in ddays) ?_ddayAbout(d, at, yo)];
+  if (lines.isEmpty) return null;
+  return lines[rng.nextInt(lines.length)];
 }
 
 String? _todoLine(List<Todo> todos, Random rng, Persona p) {
