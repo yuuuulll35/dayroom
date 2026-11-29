@@ -94,6 +94,7 @@ List<PlannedNotice> planNotices(AppStore s, DateTime now, {Character? only}) {
     final id = d.characterId;
     if (id != null) (rooms[id] ??= []).add(d);
   }
+  final ddayCache = <Object, List<String>>{};
   final out = <PlannedNotice>[
     for (final sl in kept)
       PlannedNotice(
@@ -109,6 +110,7 @@ List<PlannedNotice> planNotices(AppStore s, DateTime now, {Character? only}) {
           rng: Random(sl.seed),
           care: careAt(sl.character, sl.at),
           weather: s.weatherAt(sl.at),
+          ddayCache: ddayCache,
         ),
       ),
     ...milestones.take(maxScheduled),

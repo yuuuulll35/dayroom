@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,24 @@ import 'weather.dart';
 
 const _uuid = Uuid();
 String newId() => _uuid.v4();
+
+class _Saved {
+  const _Saved({
+    required this.ddays,
+    required this.diary,
+    required this.todos,
+    required this.characters,
+    required this.mainCharacterId,
+    required this.attendance,
+  });
+
+  final List<Dday> ddays;
+  final List<DiaryEntry> diary;
+  final List<Todo> todos;
+  final List<Character>? characters;
+  final String? mainCharacterId;
+  final Set<String> attendance;
+}
 
 class AppStore extends ChangeNotifier {
   AppStore([this._dir]);
@@ -95,42 +114,62 @@ class AppStore extends ChangeNotifier {
     return out;
   }
 
-  Future<Map<String, dynamic>?> _readJson(File f) async {
+  static _Saved? _readSaved(String path) {
+    final Object? j;
     try {
-      if (!await f.exists()) return null;
-      final j = jsonDecode(await f.readAsString());
-      return j is Map<String, dynamic> ? j : null;
+      final f = File(path);
+      if (!f.existsSync()) return null;
+      j = jsonDecode(f.readAsStringSync());
     } catch (_) {
       return null;
+    }
+    if (j is! Map<String, dynamic>) return null;
+    List<Character>? characters;
+    if (j['characters'] != null) {
+      final cs = _parseList(j['characters'], Character.fromJson);
+      if (cs.isNotEmpty) characters = cs;
+    } else if (j['character'] is Map<String, dynamic>) {
+      try {
+        final c = Character.fromJson(j['character']);
+        if (j['notify'] is Map<String, dynamic>) c.notify = NotifySettings.fromJson(j['notify']);
+        characters = [c];
+      } catch (_) {}
+    }
+    final main = j['mainCharacterId'];
+    final att = j['attendance'];
+    return _Saved(
+      ddays: _parseList(j['ddays'], Dday.fromJson),
+      diary: _parseList(j['diary'], DiaryEntry.fromJson),
+      todos: _parseList(j['todos'], Todo.fromJson),
+      characters: characters,
+      mainCharacterId: main is String ? main : null,
+      attendance: att is List ? att.whereType<String>().toSet() : {},
+    );
+  }
+
+  static Future<_Saved?> _readInBackground(String path) async {
+    try {
+      return await Isolate.run(() => _readSaved(path));
+    } catch (_) {
+      return _readSaved(path);
     }
   }
 
   Future<void> load() async {
     final f = await _file;
     final bak = File('${f.path}.bak');
-    var j = await _readJson(f);
-    if (j == null && await f.exists()) {
+    var saved = await _readInBackground(f.path);
+    if (saved == null && await f.exists()) {
       await f.rename('${f.path}.corrupt-${DateTime.now().millisecondsSinceEpoch}');
-      j = await _readJson(bak);
+      saved = await _readInBackground(bak.path);
     }
-    if (j != null) {
-      ddays = _parseList(j['ddays'], Dday.fromJson);
-      diary = _parseList(j['diary'], DiaryEntry.fromJson);
-      todos = _parseList(j['todos'], Todo.fromJson);
-      if (j['characters'] != null) {
-        final cs = _parseList(j['characters'], Character.fromJson);
-        if (cs.isNotEmpty) characters = cs;
-      } else if (j['character'] is Map<String, dynamic>) {
-        try {
-          final c = Character.fromJson(j['character']);
-          if (j['notify'] is Map<String, dynamic>) c.notify = NotifySettings.fromJson(j['notify']);
-          characters = [c];
-        } catch (_) {}
-      }
-      final main = j['mainCharacterId'];
-      mainCharacterId = main is String ? main : null;
-      final att = j['attendance'];
-      attendance = att is List ? att.whereType<String>().toSet() : {};
+    if (saved != null) {
+      ddays = saved.ddays;
+      diary = saved.diary;
+      todos = saved.todos;
+      if (saved.characters case final cs?) characters = cs;
+      mainCharacterId = saved.mainCharacterId;
+      attendance = saved.attendance;
     }
     loaded = true;
     notifyListeners();

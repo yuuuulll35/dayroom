@@ -155,7 +155,13 @@ class WeatherService {
         if (pos == null || DateTime.now().difference(pos.timestamp) > const Duration(hours: 6)) {
           try {
             pos = await Geolocator.getCurrentPosition(
-              locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 8)),
+              locationSettings: Platform.isAndroid
+                  ? AndroidSettings(
+                      accuracy: LocationAccuracy.low,
+                      timeLimit: const Duration(seconds: 8),
+                      forceLocationManager: true,
+                    )
+                  : const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 8)),
             );
           } catch (_) {}
         }

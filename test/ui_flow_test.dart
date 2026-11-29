@@ -12,7 +12,11 @@ import 'package:material_ui/material_ui.dart';
 
 Future<AppStore> boot(WidgetTester tester, Character c) async {
   final tmp = Directory.systemTemp.createTempSync('flow');
-  addTearDown(() => tmp.deleteSync(recursive: true));
+  addTearDown(() {
+    try {
+      tmp.deleteSync(recursive: true);
+    } on FileSystemException catch (_) {}
+  });
   final store = AppStore(tmp)..characters = [c];
   tester.view.physicalSize = const Size(411 * 3, 900 * 3);
   tester.view.devicePixelRatio = 3;

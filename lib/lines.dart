@@ -50,8 +50,9 @@ String? _ddayAbout(Dday d, DateTime at, bool yo) {
       : '${d.title} ${m.label}까지 ${m.daysLeft}일 $left!';
 }
 
-String? _ddayLine(List<Dday> ddays, DateTime at, Random rng, bool yo) {
-  final lines = [for (final d in ddays) ?_ddayAbout(d, at, yo)];
+String? _ddayLine(List<Dday> ddays, DateTime at, Random rng, bool yo, Map<Object, List<String>>? cache) {
+  List<String> build() => [for (final d in ddays) ?_ddayAbout(d, at, yo)];
+  final lines = cache == null ? build() : cache.putIfAbsent((ddays, at.year, at.month, at.day, yo), build);
   if (lines.isEmpty) return null;
   return lines[rng.nextInt(lines.length)];
 }
@@ -75,6 +76,7 @@ String generateLine({
   required Random rng,
   CareState? care,
   WeatherKind? weather,
+  Map<Object, List<String>>? ddayCache,
 }) {
   final p = voiceOf(character, rng);
   final pool = <String>[];
@@ -102,7 +104,7 @@ String generateLine({
     pool.add(pick(p.greet[timeSlot(at.hour)]!, rng));
   }
   if (settings.useDday) {
-    final l = _ddayLine(ddays, at, rng, p.polite);
+    final l = _ddayLine(ddays, at, rng, p.polite, ddayCache);
     if (l != null) pool.add(l);
   }
   if (settings.useTodo) {

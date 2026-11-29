@@ -169,6 +169,9 @@ List<List<String>> readXlsx(Uint8List bytes) {
   } catch (_) {
     throw const ImportError('엑셀 파일을 열 수 없어요. 다른 이름으로 저장한 뒤 다시 시도해 주세요.');
   }
+  if (zip.files.any((f) => f.size > 30 * 1024 * 1024)) {
+    throw const ImportError('파일이 너무 커요. 5MB 이하로 넣어 주세요.');
+  }
   XmlDocument? doc(String name) {
     final f = zip.findFile(name);
     if (f == null) return null;

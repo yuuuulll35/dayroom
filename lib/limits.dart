@@ -22,7 +22,11 @@ String? singleEmoji(String input) {
   return g;
 }
 
+final _spaces = RegExp(r'\s+');
+
 String clean(String input, int max) {
-  final t = input.trim().replaceAll(RegExp(r'\s+'), ' ');
-  return t.characters.length > max ? t.characters.take(max).toString() : t;
+  final t = input.trim().replaceAll(_spaces, ' ');
+  if (t.length <= max) return t;
+  final chars = t.characters;
+  return chars.length > max ? chars.take(max).toString() : t;
 }
