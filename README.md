@@ -24,12 +24,7 @@
 
 ## 새 버전 내기
 
-`pubspec.yaml`과 상관없이 태그 이름이 버전이 돼요.
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+저장소 Actions → "앱 릴리즈" → Run workflow에 버전(예: `1.0.1`)을 넣고 실행해요. `v1.0.1` 태그를 올려도 똑같이 돼요. `pubspec.yaml`과 상관없이 여기 넣은 값이 버전이 돼요.
 
 GitHub Actions가 테스트 → 서명된 APK 빌드 → 릴리즈 등록까지 해요. 저장소 Secrets에 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`가 있어야 해요.
 
