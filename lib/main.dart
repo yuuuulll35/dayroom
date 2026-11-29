@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:intl/date_symbol_data_local.dart';
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'media.dart';
 import 'notifier.dart';
+import 'platform/web_db.dart';
 import 'store.dart';
 import 'weather.dart';
 import 'widget_sync.dart';
@@ -25,26 +27,39 @@ Future<void> main() async {
   final store = AppStore();
   await store.load();
   await store.checkIn();
-  final weather = WeatherService(File('${(await store.dir).path}/weather.json'), store.setForecast);
+  final WeatherService weather;
+  if (kIsWeb) {
+    const key = '${webPrefix}weather.json';
+    weather = WeatherService(() => webGetText(key), (v) => webPutText(key, v), store.setForecast);
+  } else {
+    final cache = File('${(await store.dir).path}/weather.json');
+    weather = WeatherService(
+      () async => await cache.exists() ? await cache.readAsString() : null,
+      cache.writeAsString,
+      store.setForecast,
+    );
+  }
   weatherService = weather;
   await weather.loadCache();
   final notifier = Notifier(store);
-  final widgets = WidgetSync(store);
+  final widgets = kIsWeb ? null : WidgetSync(store);
   runApp(DayroomApp(store: store, notifier: notifier, widgets: widgets));
   WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_warmUp(store, notifier, widgets, weather)));
 }
 
-Future<void> _warmUp(AppStore store, Notifier notifier, WidgetSync widgets, WeatherService weather) async {
+Future<void> _warmUp(AppStore store, Notifier notifier, WidgetSync? widgets, WeatherService weather) async {
   await notifier.init();
   await Future<void>.delayed(const Duration(milliseconds: 1200));
-  for (final c in store.characters) {
-    final img = c.imagePath;
-    if (img != null && !File(iconPathFor(img)).existsSync() && File(img).existsSync()) {
-      await makeIconThumb(img);
+  if (!kIsWeb) {
+    for (final c in store.characters) {
+      final img = c.imagePath;
+      if (img != null && !File(iconPathFor(img)).existsSync() && File(img).existsSync()) {
+        await makeIconThumb(img);
+      }
     }
   }
   await notifier.reschedule();
-  await widgets.push();
+  await widgets?.push();
   await weather.refresh(current: store.forecast);
 }
 
@@ -201,7 +216,7 @@ class _LifecycleState extends State<_Lifecycle> with WidgetsBindingObserver {
         if (first != null) openFromWidget(store, Uri.tryParse(first));
       }
       final n = widget.notifier;
-      if (n != null && store.characters.any((c) => c.notify.enabled)) {
+      if (!kIsWeb && n != null && store.characters.any((c) => c.notify.enabled)) {
         await n.requestPermission();
       }
     });

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../care.dart';
 import '../limits.dart';
 import '../media.dart';
+import '../platform/local_image.dart';
 import '../lines.dart';
 import '../models.dart';
 import '../notifier.dart';
@@ -187,7 +188,9 @@ class CharacterAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final original = character.imagePath;
     final still = original == null ? null : iconPathFor(original);
-    final img = original == null ? null : (!animate && File(still!).existsSync() ? still : original);
+    final img = original == null
+        ? null
+        : (!animate && !isWebPath(original) && File(still!).existsSync() ? still : original);
     final avatar = Container(
       width: size,
       height: size,
@@ -198,7 +201,7 @@ class CharacterAvatar extends StatelessWidget {
         image: img == null
             ? null
             : DecorationImage(
-                image: ResizeImage(FileImage(File(img)), width: (size * 3).round()),
+                image: ResizeImage(localImage(img), width: (size * 3).round()),
                 fit: BoxFit.cover,
               ),
       ),

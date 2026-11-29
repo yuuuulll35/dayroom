@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -7,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../care.dart';
 import '../models.dart';
+import '../platform/local_image.dart';
 import '../notifier.dart';
 import '../lines.dart';
 import '../pet_sim.dart';
@@ -172,8 +172,8 @@ class RoomPetState extends State<RoomPet> with SingleTickerProviderStateMixin {
     final c = widget.character;
     final img = c.imagePath;
     if (img != null) {
-      return Image.file(
-        File(img),
+      return localImageView(
+        img,
         width: s,
         height: s,
         fit: BoxFit.contain,

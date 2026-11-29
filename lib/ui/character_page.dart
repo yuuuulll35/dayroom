@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -127,7 +128,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     if (choice == 'photo') {
       final x = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
       if (x == null) return;
-      final problem = await store.setCharacterImage(_c(store), x.path, makeIcon: makeIconThumb);
+      final problem = await store.setCharacterImage(_c(store), x.path, picked: x, makeIcon: kIsWeb ? null : makeIconThumb);
       if (problem != null && mounted) showNotice(context, problemText(problem));
       return;
     }
@@ -340,8 +341,13 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     final n = AppScope.notifierOf(context);
     final c = _c(AppScope.of(context));
     if (n == null) return;
-    await n.requestPermission();
-    await n.sendNow(c);
+    final ok = await n.requestPermission();
+    if (!ok && kIsWeb) {
+      if (mounted) showNotice(context, webNoticeProblem(n));
+      return;
+    }
+    final sent = await n.sendNow(c);
+    if (!sent && mounted) showNotice(context, '알림을 보내지 못했어요. 인터넷 연결을 확인해 주세요.');
   }
 
   Future<void> _setPersona(Character c, (int, int)? v) async {

@@ -114,6 +114,34 @@ Future<ImportResult> prepareImage(
   return out == null ? const ImportResult.fail(ImportProblem.unreadable) : ImportResult.ok(out);
 }
 
+bool isGifBytes(Uint8List b) => b.length >= 6 && String.fromCharCodes(b.sublist(0, 6)).startsWith('GIF8');
+
+Future<ImportResult> prepareImageBytes(
+  Uint8List bytes,
+  String name,
+  Future<String> Function(String ext, Uint8List data) save, {
+  required Future<Uint8List?> Function(Uint8List bytes, int maxSide, {required bool png}) resize,
+  Future<(int, int)?> Function(Uint8List bytes)? measure,
+}) async {
+  if (isGifBytes(bytes)) {
+    if (bytes.length > maxGifBytes) return const ImportResult.fail(ImportProblem.gifTooLarge);
+    return ImportResult.ok(await save('gif', bytes));
+  }
+  if (bytes.length > maxPhotoBytes) return const ImportResult.fail(ImportProblem.tooLarge);
+  final size = await (measure ?? imageSize)(bytes);
+  if (size == null) return const ImportResult.fail(ImportProblem.unreadable);
+  var ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+  if (ext == 'jpeg') ext = 'jpg';
+  final simple = const {'jpg', 'png', 'webp'}.contains(ext);
+  if (simple && bytes.length <= keepAsIsBytes && size.$1 <= maxImageSide && size.$2 <= maxImageSide) {
+    return ImportResult.ok(await save(ext, bytes));
+  }
+  final png = ext == 'png';
+  final out = await resize(bytes, maxImageSide, png: png);
+  if (out == null || out.isEmpty) return const ImportResult.fail(ImportProblem.unreadable);
+  return ImportResult.ok(await save(png ? 'png' : 'jpg', out));
+}
+
 Future<String?> makeIconThumb(String imagePath, {int size = 256}) async {
   try {
     final bytes = await File(imagePath).readAsBytes();

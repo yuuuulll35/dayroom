@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS subs (
+  id TEXT PRIMARY KEY,
+  sub TEXT NOT NULL,
+  origin TEXT NOT NULL,
+  updated INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS items (
+  sub_id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS items_at ON items (at);
+CREATE INDEX IF NOT EXISTS items_sub ON items (sub_id);

@@ -1,10 +1,10 @@
-import 'dart:io';
 
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../dday_math.dart';
 import '../models.dart';
+import '../platform/local_image.dart';
 import 'common.dart';
 import 'dday_face.dart';
 import 'dday_form.dart';
@@ -380,8 +380,8 @@ class DiaryTile extends StatelessWidget {
                         separatorBuilder: (_, _) => const SizedBox(width: 6),
                         itemBuilder: (_, i) => ClipRRect(
                           borderRadius: BorderRadius.circular(6),
-                          child: Image.file(
-                            File(entry.photos[i]),
+                          child: localImageView(
+                            entry.photos[i],
                             width: 88,
                             height: 88,
                             fit: BoxFit.cover,

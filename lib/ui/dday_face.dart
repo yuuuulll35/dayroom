@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../dday_math.dart';
 import '../models.dart';
+import '../platform/local_image.dart';
 import 'common.dart';
 
 enum FaceSize { card, detail }
@@ -251,8 +251,8 @@ class DdayFace extends StatelessWidget {
     );
   }
 
-  Widget _image(String path) => Image.file(
-    File(path),
+  Widget _image(String path) => localImageView(
+    path,
     fit: BoxFit.cover,
     alignment: Alignment(0, dday.photoFocusY),
     cacheWidth: _card ? 900 : null,

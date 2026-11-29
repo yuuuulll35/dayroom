@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 
 enum WeatherKind { clear, cloudy, rain, snow, hot, cold }
 
@@ -112,9 +113,10 @@ class Forecast {
 }
 
 class WeatherService {
-  WeatherService(this.cacheFile, this.onForecast);
+  WeatherService(this.readCache, this.writeCache, this.onForecast);
 
-  final File cacheFile;
+  final Future<String?> Function() readCache;
+  final Future<void> Function(String) writeCache;
   final void Function(Forecast) onForecast;
   bool _busy = false;
 
@@ -122,7 +124,9 @@ class WeatherService {
 
   Future<Forecast?> loadCache() async {
     try {
-      final f = Forecast.fromJson(jsonDecode(await cacheFile.readAsString()));
+      final raw = await readCache();
+      if (raw == null) return null;
+      final f = Forecast.fromJson(jsonDecode(raw));
       if (f != null) onForecast(f);
       return f;
     } catch (_) {
@@ -155,7 +159,7 @@ class WeatherService {
         if (pos == null || DateTime.now().difference(pos.timestamp) > const Duration(hours: 6)) {
           try {
             pos = await Geolocator.getCurrentPosition(
-              locationSettings: Platform.isAndroid
+              locationSettings: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
                   ? AndroidSettings(
                       accuracy: LocationAccuracy.low,
                       timeLimit: const Duration(seconds: 8),
@@ -179,18 +183,16 @@ class WeatherService {
         'timezone': 'auto',
         'forecast_days': '16',
       });
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+      final client = http.Client();
       try {
-        final req = await client.getUrl(uri);
-        final res = await req.close().timeout(const Duration(seconds: 10));
+        final res = await client.get(uri).timeout(const Duration(seconds: 12));
         if (res.statusCode != 200) return;
-        final body = await res.transform(utf8.decoder).join();
-        final f = Forecast.fromOpenMeteo(jsonDecode(body), approx: approx);
+        final f = Forecast.fromOpenMeteo(jsonDecode(utf8.decode(res.bodyBytes)), approx: approx);
         if (f == null) return;
-        await cacheFile.writeAsString(jsonEncode(f.toJson()));
+        await writeCache(jsonEncode(f.toJson()));
         onForecast(f);
       } finally {
-        client.close(force: true);
+        client.close();
       }
     } catch (_) {
     } finally {

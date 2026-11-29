@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dayroom",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "../build/web",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dayroom",
+      "database_id": "bb8a8a9b-e0ae-4aed-8187-97c51fa90d4c"
+    }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "VAPID_PUBLIC": "BCfKhqChCDRK2eH0SKeAJv4WfNI_cKVWHf2QuTzRfnxQwhf9QsKvunkChRI-bHSXd6EXbEKmt0aJLO6IF4_0tkM"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

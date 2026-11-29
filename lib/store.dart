@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,6 +13,8 @@ import 'limits.dart';
 import 'media.dart';
 import 'models.dart';
 import 'lines.dart';
+import 'platform/local_image.dart';
+import 'platform/web_db.dart';
 import 'weather.dart';
 
 const _uuid = Uuid();
@@ -115,11 +118,19 @@ class AppStore extends ChangeNotifier {
   }
 
   static _Saved? _readSaved(String path) {
-    final Object? j;
     try {
       final f = File(path);
       if (!f.existsSync()) return null;
-      j = jsonDecode(f.readAsStringSync());
+      return _decodeSaved(f.readAsStringSync());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static _Saved? _decodeSaved(String text) {
+    final Object? j;
+    try {
+      j = jsonDecode(text);
     } catch (_) {
       return null;
     }
@@ -155,13 +166,35 @@ class AppStore extends ChangeNotifier {
     }
   }
 
+  static const _webKey = '${webPrefix}dayroom.json';
+  String? _webLast;
+
+  Future<_Saved?> _loadWeb() async {
+    await webPersist();
+    final text = await webGetText(_webKey);
+    if (text == null) return null;
+    final saved = _decodeSaved(text);
+    if (saved != null) {
+      _webLast = text;
+      return saved;
+    }
+    await webPutText('$_webKey.corrupt-${DateTime.now().millisecondsSinceEpoch}', text);
+    final bak = await webGetText('$_webKey.bak');
+    return bak == null ? null : _decodeSaved(bak);
+  }
+
   Future<void> load() async {
-    final f = await _file;
-    final bak = File('${f.path}.bak');
-    var saved = await _readInBackground(f.path);
-    if (saved == null && await f.exists()) {
-      await f.rename('${f.path}.corrupt-${DateTime.now().millisecondsSinceEpoch}');
-      saved = await _readInBackground(bak.path);
+    _Saved? saved;
+    if (kIsWeb) {
+      saved = await _loadWeb();
+    } else {
+      final f = await _file;
+      final bak = File('${f.path}.bak');
+      saved = await _readInBackground(f.path);
+      if (saved == null && await f.exists()) {
+        await f.rename('${f.path}.corrupt-${DateTime.now().millisecondsSinceEpoch}');
+        saved = await _readInBackground(bak.path);
+      }
     }
     if (saved != null) {
       ddays = saved.ddays;
@@ -188,8 +221,6 @@ class AppStore extends ChangeNotifier {
     try {
       while (_dirty) {
         _dirty = false;
-        final f = await _file;
-        final tmp = File('${f.path}.tmp');
         final body = jsonEncode({
           'ddays': [for (final d in ddays) d.toJson()],
           'diary': [for (final e in diary) e.toJson()],
@@ -198,6 +229,15 @@ class AppStore extends ChangeNotifier {
           'mainCharacterId': mainCharacterId,
           'attendance': attendance.toList()..sort(),
         });
+        if (kIsWeb) {
+          final last = _webLast;
+          if (last != null) await webPutText('$_webKey.bak', last);
+          await webPutText(_webKey, body);
+          _webLast = body;
+          continue;
+        }
+        final f = await _file;
+        final tmp = File('${f.path}.tmp');
         await tmp.writeAsString(body, flush: true);
         if (await f.exists()) await f.copy('${f.path}.bak');
         await tmp.rename(f.path);
@@ -213,13 +253,24 @@ class AppStore extends ChangeNotifier {
     return prepareImage(sourcePath, '${d.path}/${newId()}');
   }
 
+  Future<ImportResult> importPicked(XFile picked) async {
+    if (!kIsWeb) return importImage(picked.path);
+    final Uint8List bytes;
+    try {
+      bytes = await picked.readAsBytes();
+    } catch (_) {
+      return const ImportResult.fail(ImportProblem.unreadable);
+    }
+    return prepareImageBytes(bytes, picked.name, (ext, data) async {
+      final key = '${webPrefix}images/${newId()}.$ext';
+      await webPutBytes(key, data);
+      return key;
+    }, resize: webResizeImage);
+  }
+
   Future<void> deleteFile(String? path) => _deleteFile(path);
 
-  Future<void> _deleteFile(String? path) async {
-    if (path == null) return;
-    final f = File(path);
-    if (await f.exists()) await f.delete();
-  }
+  Future<void> _deleteFile(String? path) => deleteLocal(path);
 
   List<Dday> get sortedDdays {
     final list = [...ddays];
@@ -358,10 +409,11 @@ class AppStore extends ChangeNotifier {
     Character c,
     String? sourcePath, {
     Future<String?> Function(String path)? makeIcon,
+    XFile? picked,
   }) async {
     final old = c.imagePath;
-    if (sourcePath != null) {
-      final r = await importImage(sourcePath);
+    if (picked != null || sourcePath != null) {
+      final r = picked != null ? await importPicked(picked) : await importImage(sourcePath!);
       if (r.path == null) return r.problem;
       c.imagePath = r.path;
     } else {

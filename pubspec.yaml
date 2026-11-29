@@ -29,6 +29,8 @@ dependencies:
   archive: ^4.7.1
   xml: ^7.1.0
   cp949_codec: ^1.0.2
+  web: ^1.1.2
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

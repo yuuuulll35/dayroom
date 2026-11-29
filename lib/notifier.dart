@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -15,6 +16,8 @@ import 'dday_math.dart';
 import 'lines.dart';
 import 'models.dart';
 import 'store.dart';
+import 'platform/push.dart' show pushPermission;
+import 'web_notices.dart';
 
 const scheduleDays = 14;
 const maxScheduled = 200;
@@ -164,18 +167,28 @@ List<PlannedNotice> planMilestoneNotices(AppStore s, DateTime now) {
   return out;
 }
 
+String webNoticeProblem(Notifier n) =>
+    webNoticeText(supported: n.web?.supported ?? false, standalone: n.web?.standalone ?? false, permission: pushPermission());
+
 class Notifier {
   Notifier(this.store);
 
   final AppStore store;
-  final _plugin = FlutterLocalNotificationsPlugin();
+  late final _plugin = FlutterLocalNotificationsPlugin();
   Timer? _debounce;
   bool _ready = false;
   Future<void>? _init;
+  final WebNotices? web = kIsWeb ? WebNotices() : null;
 
   Future<void> init() => _init ??= _doInit();
 
   Future<void> _doInit() async {
+    if (web != null) {
+      await web!.init();
+      _ready = true;
+      store.addListener(_onChange);
+      return;
+    }
     tzdata.initializeTimeZones();
     try {
       final info = await FlutterTimezone.getLocalTimezone();
@@ -191,16 +204,24 @@ class Notifier {
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
-      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      kIsWeb ? null : _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   Future<bool> requestPermission() async {
+    final w = web;
+    if (w != null) {
+      final ok = await w.enable();
+      await init();
+      if (ok) await reschedule();
+      return ok;
+    }
     await init();
     return await _android?.requestNotificationsPermission() ?? false;
   }
 
-  Future<bool> exactAllowed() async => await _android?.canScheduleExactNotifications() ?? false;
+  Future<bool> exactAllowed() async => kIsWeb || (await _android?.canScheduleExactNotifications() ?? false);
 
   Future<void> requestExact() async {
+    if (kIsWeb) return;
     await _android?.requestExactAlarmsPermission();
     await reschedule();
   }
@@ -300,6 +321,13 @@ class Notifier {
   }
 
   Future<int> _rescheduleOnce() async {
+    final w = web;
+    if (w != null) {
+      if (!w.subscribed) return 0;
+      final plan = planNotices(store, DateTime.now());
+      await w.upload([for (final p in plan) WebNoticeItem(p.at, _title(p.character), p.body)]);
+      return plan.length;
+    }
     await _syncCharacters();
     final plan = planNotices(store, DateTime.now());
     final exact = await exactAllowed();
@@ -352,10 +380,13 @@ class Notifier {
     return plan.length;
   }
 
-  Future<void> sendNow(Character c) async {
+  Future<bool> sendNow(Character c) async {
     await init();
     final body = lineFor(store, c, DateTime.now(), Random());
+    final w = web;
+    if (w != null) return w.sendTest(_title(c), body);
     if (_avatars.isEmpty) await _syncCharacters();
     await _plugin.show(id: 0, title: _title(c), body: body, notificationDetails: _details(c, body, DateTime.now()));
+    return true;
   }
 }

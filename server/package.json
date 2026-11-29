@@ -1,0 +1,13 @@
+{
+  "name": "dayroom-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/webpush.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.161.0"
+  }
+}

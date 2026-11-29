@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:home_widget/home_widget.dart';
 
 import 'care.dart';
@@ -94,7 +95,7 @@ class WidgetSync {
   }
 
   Future<void> push() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     try {
       for (final e in widgetPayload(store, DateTime.now()).entries) {
         await HomeWidget.saveWidgetData<String>(e.key, e.value);

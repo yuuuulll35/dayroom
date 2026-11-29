@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../limits.dart';
 import '../media.dart';
+import '../platform/local_image.dart';
 import '../models.dart';
 import '../store.dart';
 import 'common.dart';
@@ -71,9 +71,9 @@ class _DdayFormState extends State<DdayForm> {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     if (x == null || !mounted) return;
     setState(() => _preparingPhoto = true);
-    final r = await store.importImage(x.path);
+    final r = await store.importPicked(x);
     if (!mounted) {
-      if (r.path != null) File(r.path!).delete().ignore();
+      if (r.path != null) deleteLocal(r.path).ignore();
       return;
     }
     setState(() => _preparingPhoto = false);
@@ -121,7 +121,7 @@ class _DdayFormState extends State<DdayForm> {
   @override
   void dispose() {
     for (final p in _imported) {
-      if (!_saved || p != _savedPhoto) File(p).delete().ignore();
+      if (!_saved || p != _savedPhoto) deleteLocal(p).ignore();
     }
     _title.dispose();
     super.dispose();

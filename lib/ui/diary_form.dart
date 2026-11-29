@@ -1,10 +1,10 @@
-import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../limits.dart';
 import '../media.dart';
+import '../platform/local_image.dart';
 import '../models.dart';
 import '../store.dart';
 import 'common.dart';
@@ -58,7 +58,7 @@ class _DiaryFormState extends State<DiaryForm> {
   void dispose() {
     if (!_saved) {
       for (final p in _added) {
-        File(p).delete().ignore();
+        deleteLocal(p).ignore();
       }
     }
     _text.dispose();
@@ -88,9 +88,9 @@ class _DiaryFormState extends State<DiaryForm> {
     });
     final problems = <ImportProblem>{};
     for (final x in take) {
-      final r = await store.importImage(x.path);
+      final r = await store.importPicked(x);
       if (!mounted) {
-        if (r.path != null) File(r.path!).delete().ignore();
+        if (r.path != null) deleteLocal(r.path).ignore();
         return;
       }
       setState(() {
@@ -243,8 +243,8 @@ class _DiaryFormState extends State<DiaryForm> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: Image.file(
-                          File(p),
+                        child: localImageView(
+                          p,
                           width: 100,
                           height: 100,
                           fit: BoxFit.cover,
