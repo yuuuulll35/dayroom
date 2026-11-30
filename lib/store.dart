@@ -28,6 +28,7 @@ class _Saved {
     required this.characters,
     required this.mainCharacterId,
     required this.attendance,
+    required this.hideNoticeSeen,
   });
 
   final List<Dday> ddays;
@@ -36,6 +37,7 @@ class _Saved {
   final List<Character>? characters;
   final String? mainCharacterId;
   final Set<String> attendance;
+  final bool hideNoticeSeen;
 }
 
 class AppStore extends ChangeNotifier {
@@ -49,6 +51,7 @@ class AppStore extends ChangeNotifier {
   String? mainCharacterId;
   Set<String> attendance = {};
   bool justCheckedIn = false;
+  bool hideNoticeSeen = false;
   bool loaded = false;
   Forecast? forecast;
 
@@ -155,6 +158,7 @@ class AppStore extends ChangeNotifier {
       characters: characters,
       mainCharacterId: main is String ? main : null,
       attendance: att is List ? att.whereType<String>().toSet() : {},
+      hideNoticeSeen: j['hideNoticeSeen'] == true,
     );
   }
 
@@ -203,6 +207,7 @@ class AppStore extends ChangeNotifier {
       if (saved.characters case final cs?) characters = cs;
       mainCharacterId = saved.mainCharacterId;
       attendance = saved.attendance;
+      hideNoticeSeen = saved.hideNoticeSeen;
     }
     loaded = true;
     notifyListeners();
@@ -228,6 +233,7 @@ class AppStore extends ChangeNotifier {
           'characters': [for (final c in characters) c.toJson()],
           'mainCharacterId': mainCharacterId,
           'attendance': attendance.toList()..sort(),
+          'hideNoticeSeen': hideNoticeSeen,
         });
         if (kIsWeb) {
           final last = _webLast;
@@ -272,11 +278,11 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _deleteFile(String? path) => deleteLocal(path);
 
-  List<Dday> get awakeDdays => ddays.where((d) => !d.sleeping).toList();
+  List<Dday> get visibleDdays => ddays.where((d) => !d.hidden).toList();
 
-  List<Dday> get listedDdays => sortedDdays.where((d) => !d.sleeping).toList();
+  List<Dday> get listedDdays => sortedDdays.where((d) => !d.hidden).toList();
 
-  List<Dday> get sleepingDdays => sortedDdays.where((d) => d.sleeping).toList();
+  List<Dday> get hiddenDdays => sortedDdays.where((d) => d.hidden).toList();
 
   List<Dday> get sortedDdays {
     final list = [...ddays];
@@ -300,7 +306,37 @@ class AppStore extends ChangeNotifier {
     return list;
   }
 
+  bool isAsleep(Character c) {
+    final rooms = ddays.where((d) => d.characterId == c.id);
+    return rooms.isNotEmpty && rooms.every((d) => d.hidden);
+  }
+
+  Set<String> _asleepIds() => {
+    for (final c in characters)
+      if (isAsleep(c)) c.id,
+  };
+
+  void _settleSleep(Set<String> before, DateTime now) {
+    final after = _asleepIds();
+    for (final c in characters) {
+      if (after.contains(c.id) && !before.contains(c.id)) {
+        applyCare(c, now);
+        c.careAt = null;
+      } else if (before.contains(c.id) && !after.contains(c.id)) {
+        c.careAt = now;
+      }
+    }
+  }
+
+  Future<void> setDdayHidden(Dday d, bool hidden) async {
+    final before = _asleepIds();
+    d.hidden = hidden;
+    _settleSleep(before, DateTime.now());
+    await save();
+  }
+
   Future<void> upsertDday(Dday d) async {
+    final before = _asleepIds();
     final i = ddays.indexWhere((x) => x.id == d.id);
     if (i >= 0) {
       final old = ddays[i].photoPath;
@@ -309,6 +345,7 @@ class AppStore extends ChangeNotifier {
     } else {
       ddays.add(d);
     }
+    _settleSleep(before, DateTime.now());
     await save();
   }
 
@@ -320,7 +357,9 @@ class AppStore extends ChangeNotifier {
     }
     diary.removeWhere((e) => e.ddayId == id);
     await _deleteFile(ddayById(id)?.photoPath);
+    final before = _asleepIds();
     ddays.removeWhere((d) => d.id == id);
+    _settleSleep(before, DateTime.now());
     await save();
   }
 
@@ -384,7 +423,7 @@ class AppStore extends ChangeNotifier {
 
   Character? get mainCharacter => characterById(mainCharacterId) ?? (characters.isEmpty ? null : characters.first);
 
-  List<Dday> roomsOf(String characterId) => ddays.where((d) => d.characterId == characterId && !d.sleeping).toList();
+  List<Dday> roomsOf(String characterId) => ddays.where((d) => d.characterId == characterId && !d.hidden).toList();
 
   Future<Character> createCharacter({required String name, String emoji = '🐥'}) async {
     final c = Character(id: newId(), name: name, emoji: emoji);

@@ -16,7 +16,7 @@ class DdayListPage extends StatelessWidget {
     final s = AppScope.of(context);
     final rep = s.mainCharacter;
     final list = s.listedDdays;
-    final sleeping = s.sleepingDdays;
+    final hidden = s.hiddenDdays;
     final today = DateTime.now();
     return Scaffold(
       backgroundColor: paper,
@@ -62,15 +62,15 @@ class DdayListPage extends StatelessWidget {
                 const Hairline(),
               ],
             ],
-            if (sleeping.isNotEmpty)
+            if (hidden.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 18),
                 child: Center(
                   child: TextButton(
                     style: TextButton.styleFrom(foregroundColor: muted),
                     onPressed: () =>
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SleepingDdaysPage())),
-                    child: Text('쉬는 디데이 ${sleeping.length}개', style: captionStyle),
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HiddenDdaysPage())),
+                    child: Text('숨긴 디데이 ${hidden.length}개', style: captionStyle),
                   ),
                 ),
               ),
@@ -176,16 +176,16 @@ class DdayRow extends StatelessWidget {
   }
 }
 
-class SleepingDdaysPage extends StatelessWidget {
-  const SleepingDdaysPage({super.key});
+class HiddenDdaysPage extends StatelessWidget {
+  const HiddenDdaysPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final list = AppScope.of(context).sleepingDdays;
+    final list = AppScope.of(context).hiddenDdays;
     final today = DateTime.now();
     return Scaffold(
       backgroundColor: paper,
-      appBar: AppBar(title: const Text('쉬는 디데이'), backgroundColor: paper, surfaceTintColor: paper),
+      appBar: AppBar(title: const Text('숨긴 디데이'), backgroundColor: paper, surfaceTintColor: paper),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
@@ -195,7 +195,7 @@ class SleepingDdaysPage extends StatelessWidget {
             if (list.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 40),
-                child: Center(child: Text('쉬는 디데이가 없어요', style: captionStyle)),
+                child: Center(child: Text('숨긴 디데이가 없어요', style: captionStyle)),
               ),
             const Hairline(),
             for (final d in list) ...[

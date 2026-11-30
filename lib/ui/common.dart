@@ -344,6 +344,7 @@ class _CharacterTalkState extends State<CharacterTalk> {
 
   void _talk(AppStore store) {
     final c = widget.character;
+    if (store.isAsleep(c)) return;
     applyCare(c, DateTime.now(), fun: 1);
     _say(nextTalkLine(() => lineFor(store, c, DateTime.now(), _rng), c, _line, _recent), pop: '💬');
   }
@@ -362,7 +363,10 @@ class _CharacterTalkState extends State<CharacterTalk> {
     final store = AppScope.of(context);
     final c = widget.character;
     final care = careAt(c, DateTime.now());
-    if (_line == null) {
+    final asleep = store.isAsleep(c);
+    if (asleep) {
+      _line = asleepLine;
+    } else if (_line == null || _line == asleepLine) {
       if (widget.greet && store.justCheckedIn) {
         store.justCheckedIn = false;
         _line = checkInLine(store.streak, voiceOf(c, _rng));
@@ -372,7 +376,7 @@ class _CharacterTalkState extends State<CharacterTalk> {
     }
     final caption = [
       if (widget.showName) '— ${c.name}',
-      if (widget.showCare && care.word != '평온함') care.word,
+      if (asleep) '자는 중' else if (widget.showCare && care.word != '평온함') care.word,
     ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

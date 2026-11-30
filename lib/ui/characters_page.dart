@@ -73,7 +73,7 @@ class CharactersPage extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${careAt(c, DateTime.now()).word}  ·  '
+                                  '${store.isAsleep(c) ? '자는 중' : careAt(c, DateTime.now()).word}  ·  '
                                   '${_roomsText(store.roomsOf(c.id).map((r) => r.title).toList())}  ·  '
                                   '${c.notify.enabled ? '하루 ${c.notify.fixedTimes.length + c.notify.randomPerDay}번' : '알림 꺼짐'}',
                                   maxLines: 1,

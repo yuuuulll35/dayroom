@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../limits.dart';
 import '../media.dart';
 import '../platform/local_image.dart';
+import '../lines.dart';
 import '../models.dart';
 import '../store.dart';
 import 'common.dart';
@@ -37,7 +38,7 @@ class _DdayFormState extends State<DdayForm> {
   late String _emoji;
   late int _color;
   late bool _pinned;
-  late bool _sleeping;
+  late bool _hidden;
   String? _characterId;
   String? _photo;
   double _focusY = 0;
@@ -65,7 +66,7 @@ class _DdayFormState extends State<DdayForm> {
     photoFocusY: _focusY,
     style: _style,
     milestoneAlert: widget.editing?.milestoneAlert ?? true,
-    sleeping: _sleeping,
+    hidden: _hidden,
   );
 
   Future<void> _pickPhoto() async {
@@ -112,7 +113,7 @@ class _DdayFormState extends State<DdayForm> {
     _emoji = e?.emoji ?? '❤️';
     _color = e?.color ?? cardColors.first;
     _pinned = e?.pinned ?? false;
-    _sleeping = e?.sleeping ?? false;
+    _hidden = e?.hidden ?? false;
     _characterId = e?.characterId;
     _photo = e?.photoPath;
     _focusY = e?.photoFocusY ?? 0;
@@ -145,9 +146,41 @@ class _DdayFormState extends State<DdayForm> {
     if (v != null) setState(() => _emoji = v);
   }
 
+  Future<bool> _confirmHide(AppStore store) async {
+    final resident = store.characterById(_characterId);
+    final selfId = widget.editing?.id;
+    final others = resident == null
+        ? const <Dday>[]
+        : store.ddays.where((d) => d.characterId == resident.id && d.id != selfId).toList();
+    final sleeps = resident != null && others.every((d) => d.hidden);
+    final text = [
+      '날짜는 계속 세지만, 목록과 기념일 알림에서 빠져요.\n숨긴 디데이는 목록 맨 아래 \'숨긴 디데이\'에서 다시 볼 수 있어요.',
+      if (resident != null && sleeps)
+        '이 방에 사는 ${resident.name}도 잠들어서 알림과 대사를 보내지 않아요. 배고픔·심심함도 멈춰요.'
+      else if (resident != null)
+        '${topic(resident.name)} 다른 방에도 살고 있어서 계속 깨어 있어요.',
+    ].join('\n\n');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('목록에서 숨길까요?'),
+        content: Text(text),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('숨기기')),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
   Future<void> _save() async {
     final store = AppScope.of(context);
     if (_title.text.trim().isEmpty || _preparingPhoto) return;
+    if (_hidden && !(widget.editing?.hidden ?? false) && !store.hideNoticeSeen) {
+      if (!await _confirmHide(store) || !mounted) return;
+      store.hideNoticeSeen = true;
+    }
     final draft = _draft();
     draft.title = clean(draft.title, titleMax);
     final d = widget.editing == null ? (Dday.fromJson(draft.toJson()..['id'] = newId())) : draft;
@@ -540,12 +573,7 @@ class _DdayFormState extends State<DdayForm> {
               const Hairline(),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: _SwitchRow(
-                  label: '쉬게 두기',
-                  caption: '목록·알림·캐릭터 대사에서 빠지고 날짜만 세요',
-                  value: _sleeping,
-                  onChanged: (v) => setState(() => _sleeping = v),
-                ),
+                child: _SwitchRow(label: '목록에서 숨기기', value: _hidden, onChanged: (v) => setState(() => _hidden = v)),
               ),
               const Hairline(),
               const SizedBox(height: 20),
@@ -711,10 +739,9 @@ class _SliderRow extends StatelessWidget {
 }
 
 class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({required this.label, required this.value, required this.onChanged, this.caption});
+  const _SwitchRow({required this.label, required this.value, required this.onChanged});
 
   final String label;
-  final String? caption;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -723,13 +750,7 @@ class _SwitchRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: captionStyle.copyWith(color: ink, fontSize: 14)),
-              if (caption != null) Text(caption!, style: captionStyle.copyWith(fontSize: 12)),
-            ],
-          ),
+          child: Text(label, style: captionStyle.copyWith(color: ink, fontSize: 14)),
         ),
         Switch(value: value, onChanged: onChanged),
       ],

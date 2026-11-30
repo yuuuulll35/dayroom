@@ -13,6 +13,10 @@ bool hasBatchim(String word) {
   return (c - 0xAC00) % 28 != 0;
 }
 
+const asleepLine = '쿨쿨…';
+
+String topic(String name) => hasBatchim(name) ? '$name은' : '$name는';
+
 String withCall(String me, String line) => me.isEmpty ? line : '$me, $line';
 
 Persona voiceOf(Character c, Random rng) => voice(c.persona, c.wing, rng, tone: c.tone, tag: c.tag);

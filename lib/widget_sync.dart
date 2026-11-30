@@ -26,6 +26,11 @@ String _date(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 Map<String, List<String>> widgetLines(AppStore s, Character c, DateTime now) {
+  if (s.isAsleep(c)) {
+    return {
+      for (final k in widgetSlotHours.keys) k: [asleepLine],
+    };
+  }
   final out = <String, List<String>>{};
   final rng = Random(Object.hash(c.id, now.year, now.month, now.day));
   final ddays = talkRoomsOf(s, c);
