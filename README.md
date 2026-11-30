@@ -28,6 +28,8 @@
 
 GitHub Actions가 테스트 → 서명된 APK 빌드 → 릴리즈 등록 → 웹 버전 배포까지 해요. 저장소 Secrets에 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`가 있어야 해요.
 
+웹 버전만 다시 올릴 때는 Actions → "웹 배포" → Run workflow를 실행해요.
+
 ## 폰트
 
 앱 안에 따로 넣은 글꼴은 없어요. 글자는 보는 기기의 시스템 글꼴로 표시됩니다.
