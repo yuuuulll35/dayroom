@@ -272,6 +272,12 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _deleteFile(String? path) => deleteLocal(path);
 
+  List<Dday> get awakeDdays => ddays.where((d) => !d.sleeping).toList();
+
+  List<Dday> get listedDdays => sortedDdays.where((d) => !d.sleeping).toList();
+
+  List<Dday> get sleepingDdays => sortedDdays.where((d) => d.sleeping).toList();
+
   List<Dday> get sortedDdays {
     final list = [...ddays];
     list.sort((a, b) {
@@ -378,7 +384,7 @@ class AppStore extends ChangeNotifier {
 
   Character? get mainCharacter => characterById(mainCharacterId) ?? (characters.isEmpty ? null : characters.first);
 
-  List<Dday> roomsOf(String characterId) => ddays.where((d) => d.characterId == characterId).toList();
+  List<Dday> roomsOf(String characterId) => ddays.where((d) => d.characterId == characterId && !d.sleeping).toList();
 
   Future<Character> createCharacter({required String name, String emoji = '🐥'}) async {
     final c = Character(id: newId(), name: name, emoji: emoji);

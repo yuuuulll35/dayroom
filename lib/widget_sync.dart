@@ -10,6 +10,7 @@ import 'care.dart';
 import 'lines.dart';
 import 'media.dart';
 import 'models.dart';
+import 'notifier.dart';
 import 'store.dart';
 
 const widgetSlotHours = {'morning': 8, 'lunch': 12, 'afternoon': 15, 'evening': 19, 'night': 23};
@@ -27,7 +28,7 @@ String _date(DateTime d) =>
 Map<String, List<String>> widgetLines(AppStore s, Character c, DateTime now) {
   final out = <String, List<String>>{};
   final rng = Random(Object.hash(c.id, now.year, now.month, now.day));
-  final ddays = s.roomsOf(c.id).isEmpty ? s.ddays : s.roomsOf(c.id);
+  final ddays = talkRoomsOf(s, c);
   for (final e in widgetSlotHours.entries) {
     final at = DateTime(now.year, now.month, now.day, e.value);
     final seen = <String>{};

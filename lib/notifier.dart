@@ -33,7 +33,7 @@ class PlannedNotice {
 
 List<Dday> talkRoomsOf(AppStore s, Character c) {
   final own = s.roomsOf(c.id);
-  return own.isEmpty ? s.ddays : own;
+  return own.isEmpty ? s.awakeDdays : own;
 }
 
 String lineFor(AppStore s, Character c, DateTime at, Random rng) => generateLine(
@@ -93,7 +93,7 @@ List<PlannedNotice> planNotices(AppStore s, DateTime now, {Character? only}) {
   final kept = slots.length > room ? slots.sublist(0, room) : slots;
 
   final rooms = <String, List<Dday>>{};
-  for (final d in s.ddays) {
+  for (final d in s.awakeDdays) {
     final id = d.characterId;
     if (id != null) (rooms[id] ??= []).add(d);
   }
@@ -108,7 +108,7 @@ List<PlannedNotice> planNotices(AppStore s, DateTime now, {Character? only}) {
           character: sl.character,
           settings: sl.character.notify,
           at: sl.at,
-          ddays: rooms[sl.character.id] ?? s.ddays,
+          ddays: rooms[sl.character.id] ?? s.awakeDdays,
           todos: s.todos,
           rng: Random(sl.seed),
           care: careAt(sl.character, sl.at),
@@ -128,7 +128,7 @@ List<PlannedNotice> planMilestoneNotices(AppStore s, DateTime now) {
   final out = <PlannedNotice>[];
   for (var di = 0; di < s.ddays.length; di++) {
     final d = s.ddays[di];
-    if (!d.milestoneAlert) continue;
+    if (!d.milestoneAlert || d.sleeping) continue;
     final sender = s.characterById(d.characterId) ?? s.mainCharacter ?? Character(name: 'dayroom', emoji: '📅');
     final ms = milestonesWithin(d, now, scheduleDays + 1);
     for (var mi = 0; mi < ms.length && mi < 20; mi++) {

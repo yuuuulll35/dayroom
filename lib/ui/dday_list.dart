@@ -15,7 +15,8 @@ class DdayListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final rep = s.mainCharacter;
-    final list = s.sortedDdays;
+    final list = s.listedDdays;
+    final sleeping = s.sleepingDdays;
     final today = DateTime.now();
     return Scaffold(
       backgroundColor: paper,
@@ -61,6 +62,18 @@ class DdayListPage extends StatelessWidget {
                 const Hairline(),
               ],
             ],
+            if (sleeping.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: Center(
+                  child: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: muted),
+                    onPressed: () =>
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SleepingDdaysPage())),
+                    child: Text('쉬는 디데이 ${sleeping.length}개', style: captionStyle),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -156,6 +169,44 @@ class DdayRow extends StatelessWidget {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SleepingDdaysPage extends StatelessWidget {
+  const SleepingDdaysPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final list = AppScope.of(context).sleepingDdays;
+    final today = DateTime.now();
+    return Scaffold(
+      backgroundColor: paper,
+      appBar: AppBar(title: const Text('쉬는 디데이'), backgroundColor: paper, surfaceTintColor: paper),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+          children: [
+            const Text('날짜만 세고 있어요. 목록·알림·캐릭터 대사에는 나오지 않아요.', style: captionStyle),
+            const SizedBox(height: 16),
+            if (list.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 40),
+                child: Center(child: Text('쉬는 디데이가 없어요', style: captionStyle)),
+              ),
+            const Hairline(),
+            for (final d in list) ...[
+              DdayRow(
+                dday: d,
+                today: today,
+                onTap: () =>
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DdayDetailPage(ddayId: d.id))),
+              ),
+              const Hairline(),
+            ],
           ],
         ),
       ),

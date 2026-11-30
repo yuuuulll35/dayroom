@@ -53,7 +53,7 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
     final today = DateTime.now();
     final tl = timelineOf(d, today);
     final entries = store.diaryFor(d.id);
-    final resident = store.characterById(d.characterId);
+    final resident = d.sleeping ? null : store.characterById(d.characterId);
     final photo = d.photoPath;
     final fg = faceForeground(d);
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
@@ -117,28 +117,29 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
       surfaceTintColor: Colors.transparent,
       systemOverlayStyle: light ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       actions: [
-        IconButton(
-          tooltip: d.milestoneAlert ? '기념일 알림 켜짐' : '기념일 알림 꺼짐',
-          icon: Icon(
-            d.milestoneAlert ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
-            size: 20,
+        if (!d.sleeping)
+          IconButton(
+            tooltip: d.milestoneAlert ? '기념일 알림 켜짐' : '기념일 알림 꺼짐',
+            icon: Icon(
+              d.milestoneAlert ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
+              size: 20,
+            ),
+            onPressed: () async {
+              d.milestoneAlert = !d.milestoneAlert;
+              await store.save();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      backgroundColor: ink,
+                      content: Text(d.milestoneAlert ? '기념일 아침에 알려 줄게요' : '기념일 알림을 껐어요'),
+                    ),
+                  );
+              }
+            },
           ),
-          onPressed: () async {
-            d.milestoneAlert = !d.milestoneAlert;
-            await store.save();
-            if (context.mounted) {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: ink,
-                    content: Text(d.milestoneAlert ? '기념일 아침에 알려 줄게요' : '기념일 알림을 껐어요'),
-                  ),
-                );
-            }
-          },
-        ),
         IconButton(
           icon: const Icon(Icons.tune, size: 20),
           onPressed: () => showDdayForm(context, editing: d),
@@ -164,7 +165,20 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (resident != null)
+                  if (d.sleeping)
+                    Row(
+                      children: [
+                        const Expanded(child: Text('쉬는 중이에요. 날짜만 세고 있어요', style: captionStyle)),
+                        EdgeButton(
+                          label: '깨우기',
+                          onPressed: () {
+                            d.sleeping = false;
+                            store.save();
+                          },
+                        ),
+                      ],
+                    )
+                  else if (resident != null)
                     RoomCarePanel(
                       key: ValueKey('room-${resident.id}'),
                       character: resident,
