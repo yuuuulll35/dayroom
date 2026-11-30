@@ -37,6 +37,7 @@ class _DdayFormState extends State<DdayForm> {
   late String _emoji;
   late int _color;
   late bool _pinned;
+  late bool _sleeping;
   String? _characterId;
   String? _photo;
   double _focusY = 0;
@@ -64,6 +65,7 @@ class _DdayFormState extends State<DdayForm> {
     photoFocusY: _focusY,
     style: _style,
     milestoneAlert: widget.editing?.milestoneAlert ?? true,
+    sleeping: _sleeping,
   );
 
   Future<void> _pickPhoto() async {
@@ -110,6 +112,7 @@ class _DdayFormState extends State<DdayForm> {
     _emoji = e?.emoji ?? '❤️';
     _color = e?.color ?? cardColors.first;
     _pinned = e?.pinned ?? false;
+    _sleeping = e?.sleeping ?? false;
     _characterId = e?.characterId;
     _photo = e?.photoPath;
     _focusY = e?.photoFocusY ?? 0;
@@ -535,6 +538,16 @@ class _DdayFormState extends State<DdayForm> {
                 child: _SwitchRow(label: '맨 위에 고정', value: _pinned, onChanged: (v) => setState(() => _pinned = v)),
               ),
               const Hairline(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: _SwitchRow(
+                  label: '쉬게 두기',
+                  caption: '목록·알림·캐릭터 대사에서 빠지고 날짜만 세요',
+                  value: _sleeping,
+                  onChanged: (v) => setState(() => _sleeping = v),
+                ),
+              ),
+              const Hairline(),
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
@@ -698,9 +711,10 @@ class _SliderRow extends StatelessWidget {
 }
 
 class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({required this.label, required this.value, required this.onChanged});
+  const _SwitchRow({required this.label, required this.value, required this.onChanged, this.caption});
 
   final String label;
+  final String? caption;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -708,8 +722,15 @@ class _SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(label, style: captionStyle.copyWith(color: ink, fontSize: 14)),
-        const Spacer(),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: captionStyle.copyWith(color: ink, fontSize: 14)),
+              if (caption != null) Text(caption!, style: captionStyle.copyWith(fontSize: 12)),
+            ],
+          ),
+        ),
         Switch(value: value, onChanged: onChanged),
       ],
     );

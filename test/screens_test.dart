@@ -47,6 +47,7 @@ AppStore seeded(Directory dir) {
         characterId: i == 0 ? 'c1' : null,
         pinned: i == 0,
         photoPath: i == 2 ? '/missing/photo.jpg' : null,
+        sleeping: i == 5,
         style: DdayStyle(layout: FaceLayout.values[i % 4], fontScale: 1.3),
       ),
   ];
@@ -71,6 +72,8 @@ void main() {
     '캐릭터 편집': () => const CharacterEditPage(characterId: 'c1'),
     '캐릭터 편집(대사 500개)': () => const CharacterEditPage(characterId: 'c3'),
     '대사 불러오기': () => const LineImportPage(characterId: 'c3'),
+    '쉬는 디데이': () => const SleepingDdaysPage(),
+    '쉬는 디데이 방': () => const DdayDetailPage(ddayId: 'd5'),
     '성격 테스트': () => const PersonaQuizPage(name: '아주아주긴이름을가진캐릭터입니다'),
   };
 

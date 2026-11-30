@@ -21,6 +21,7 @@ class Dday {
     this.photoFocusY = 0,
     DdayStyle? style,
     this.milestoneAlert = true,
+    this.sleeping = false,
   }) : style = style ?? DdayStyle();
 
   final String id;
@@ -35,6 +36,7 @@ class Dday {
   double photoFocusY;
   DdayStyle style;
   bool milestoneAlert;
+  bool sleeping;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -49,6 +51,7 @@ class Dday {
     'photoFocusY': photoFocusY,
     'style': style.toJson(),
     'milestoneAlert': milestoneAlert,
+    'sleeping': sleeping,
   };
 
   factory Dday.fromJson(Map<String, dynamic> j) {
@@ -68,6 +71,7 @@ class Dday {
       photoFocusY: _num(j['photoFocusY'], 0, -1, 1),
       style: style == null ? null : DdayStyle.fromJson(style),
       milestoneAlert: _flag(j['milestoneAlert'], true),
+      sleeping: _flag(j['sleeping'], false),
     );
   }
 }
