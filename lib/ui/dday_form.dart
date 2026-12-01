@@ -100,6 +100,7 @@ class _DdayFormState extends State<DdayForm> {
     final c = await showNewCharacterDialog(context);
     if (c == null) return;
     final created = await store.createCharacter(name: c.$1, emoji: c.$2);
+    if (!created.notify.enabled && mounted) showNotice(context, notifyFullOnCreate);
     setState(() => _characterId = created.id);
   }
 

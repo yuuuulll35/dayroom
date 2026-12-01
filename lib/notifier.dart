@@ -13,6 +13,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'care.dart';
 import 'media.dart';
 import 'dday_math.dart';
+import 'limits.dart';
 import 'lines.dart';
 import 'models.dart';
 import 'store.dart';
@@ -66,10 +67,17 @@ class _Slot {
 List<PlannedNotice> planNotices(AppStore s, DateTime now, {Character? only}) {
   final milestones = only == null ? planMilestoneNotices(s, now) : <PlannedNotice>[];
   final slots = <_Slot>[];
+  final mainId = s.mainCharacter?.id;
+  final allowed =
+      (s.characters.where((c) => c.notify.enabled).toList()
+            ..sort((a, b) => (a.id == mainId ? 0 : 1).compareTo(b.id == mainId ? 0 : 1)))
+          .take(notifyMaxCount)
+          .map((c) => c.id)
+          .toSet();
   final chars = only == null ? s.characters : [only];
   for (final c in chars) {
     final n = c.notify;
-    if (!n.enabled || s.isAsleep(c)) continue;
+    if (!n.enabled || !allowed.contains(c.id) || s.isAsleep(c)) continue;
     final charSeed = _stableHash(c.id);
     final slot = s.characters.indexOf(c);
     for (var day = 0; day < scheduleDays; day++) {

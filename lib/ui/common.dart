@@ -13,6 +13,9 @@ import '../models.dart';
 import '../notifier.dart';
 import '../store.dart';
 
+const notifyFullText = '알림은 캐릭터 $notifyMaxCount명까지 켤 수 있어요. 다른 캐릭터의 알림을 끄고 켜 주세요.';
+const notifyFullOnCreate = '알림 켠 캐릭터가 이미 $notifyMaxCount명이라, 새 캐릭터는 알림이 꺼진 채로 만들었어요.';
+
 void showNotice(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

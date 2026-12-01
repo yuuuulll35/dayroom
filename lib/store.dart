@@ -206,6 +206,7 @@ class AppStore extends ChangeNotifier {
       todos = saved.todos;
       if (saved.characters case final cs?) characters = cs;
       mainCharacterId = saved.mainCharacterId;
+      capNotifying();
       attendance = saved.attendance;
       hideNoticeSeen = saved.hideNoticeSeen;
     }
@@ -387,6 +388,20 @@ class AppStore extends ChangeNotifier {
 
   bool get canAddTodo => todos.length < todosMaxCount;
   bool get canAddCharacter => characters.length < charactersMaxCount;
+
+  int get notifyingCount => characters.where((c) => c.notify.enabled).length;
+
+  bool get canEnableNotify => notifyingCount < notifyMaxCount;
+
+  void capNotifying() {
+    final mainId = mainCharacter?.id;
+    final on = characters.where((c) => c.notify.enabled).toList()
+      ..sort((a, b) => (a.id == mainId ? 0 : 1).compareTo(b.id == mainId ? 0 : 1));
+    for (final c in on.skip(notifyMaxCount)) {
+      c.notify.enabled = false;
+    }
+  }
+
   bool get canAddDday => ddays.length < ddaysMaxCount;
 
   Future<bool> addTodo(String text) async {
@@ -427,6 +442,7 @@ class AppStore extends ChangeNotifier {
 
   Future<Character> createCharacter({required String name, String emoji = '🐥'}) async {
     final c = Character(id: newId(), name: name, emoji: emoji);
+    if (!canEnableNotify) c.notify.enabled = false;
     characters.add(c);
     await save();
     return c;

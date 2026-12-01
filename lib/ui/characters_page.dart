@@ -18,6 +18,7 @@ class CharactersPage extends StatelessWidget {
     if (v == null) return;
     final c = await store.createCharacter(name: v.$1, emoji: v.$2);
     if (store.characters.length == 1) await store.setMain(c.id);
+    if (!c.notify.enabled && context.mounted) showNotice(context, notifyFullOnCreate);
     if (context.mounted) _open(context, c.id);
   }
 
@@ -37,7 +38,7 @@ class CharactersPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
           children: [
-            PageHeader(eyebrow: '$active sending · ★ 대표', title: '캐릭터'),
+            PageHeader(eyebrow: '알림 $active/$notifyMaxCount · ★ 대표', title: '캐릭터'),
             if (store.characters.isEmpty) const Text('캐릭터를 만들어 방에 데려오면 알림을 보내 줘요.', style: captionStyle),
             if (store.characters.isNotEmpty) const Hairline(),
             for (final c in store.characters)
@@ -86,6 +87,10 @@ class CharactersPage extends StatelessWidget {
                           Switch(
                             value: c.notify.enabled,
                             onChanged: (v) async {
+                              if (v && !store.canEnableNotify) {
+                                showNotice(context, notifyFullText);
+                                return;
+                              }
                               c.notify.enabled = v;
                               if (v) await AppScope.notifierOf(context)?.requestPermission();
                               await store.save();

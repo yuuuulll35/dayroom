@@ -648,6 +648,10 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                     title: const Text('캐릭터 알림 받기', style: TextStyle(fontWeight: FontWeight.w400, fontSize: 15)),
                     value: n.enabled,
                     onChanged: (v) async {
+                      if (v && !store.canEnableNotify) {
+                        showNotice(context, notifyFullText);
+                        return;
+                      }
                       n.enabled = v;
                       if (v) await AppScope.notifierOf(context)?.requestPermission();
                       await store.save();
