@@ -47,7 +47,7 @@ class _TodoPageState extends State<TodoPage> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
-            PageHeader(eyebrow: open.isEmpty ? 'All clear' : '${open.length} left', title: '할 일'),
+            PageHeader(eyebrow: '남은 일 ${open.length}', title: '할 일'),
             TextField(
               controller: _input,
               focusNode: _focus,
@@ -98,7 +98,7 @@ class _TodoPageState extends State<TodoPage> {
             ],
             if (done.isNotEmpty) ...[
               SectionLabel(
-                'Done · ${done.length}',
+                '완료 · ${done.length}',
                 trailing: TextButton(onPressed: store.clearDoneTodos, child: const Text('모두 지우기')),
               ),
               for (final t in done) _TodoRow(id: t.id, text: t.text, done: true),

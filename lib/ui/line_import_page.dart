@@ -82,11 +82,15 @@ class _LineImportPageState extends State<LineImportPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           actionsAlignment: MainAxisAlignment.center,
+          titlePadding: dialogTitlePadding,
+          contentPadding: dialogContentPadding,
           title: const Text('기존 대사를 지울까요?', textAlign: TextAlign.center),
           content: Text('지금 있는 대사 ${lineCountOf(c)}개를 지우고\n${imp.total}개로 바꿔요.', textAlign: TextAlign.center),
           actions: [
-            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-            TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('바꾸기')),
+            dialogButtons([
+              TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+              TextButton(style: dialogDangerStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('바꾸기')),
+            ]),
           ],
         ),
       );
@@ -148,7 +152,7 @@ class _LineImportPageState extends State<LineImportPage> {
                 children: [
                   FilledButton.icon(
                     onPressed: _busy ? null : _pickFile,
-                    icon: const Icon(Icons.upload_file, size: 18),
+                    icon: const Icon(Icons.upload_file, size: 16),
                     label: const Text('파일 고르기 (엑셀 · CSV · TXT)'),
                   ),
                   const SizedBox(height: 14),

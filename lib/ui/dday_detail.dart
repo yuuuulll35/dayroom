@@ -32,11 +32,15 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         actionsAlignment: MainAxisAlignment.center,
+        titlePadding: dialogTitlePadding,
+        contentPadding: dialogContentPadding,
         title: const Text('디데이를 삭제할까요?', textAlign: TextAlign.center),
         content: const Text('되돌릴 수 없어요.\n연결된 일기는 지워지지 않고\n일기 탭에 남아요.', textAlign: TextAlign.center),
         actions: [
-          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
+          dialogButtons([
+            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+            TextButton(style: dialogDangerStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
+          ]),
         ],
       ),
     );
@@ -189,7 +193,7 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
                         ),
                       ],
                     ),
-                  const SectionLabel('Timeline'),
+                  const SectionLabel('일정'),
                   const Hairline(),
                   for (final m in tl.past) _TimelineRow(m: m, state: _RowState.past),
                   if (!todayIsMilestone)
@@ -210,7 +214,7 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
                             m: m,
                             state: i == (todayIsMilestone ? 1 : 0) ? _RowState.next : _RowState.future,
                           ),
-                  SectionLabel('Journal · ${entries.length}'),
+                  SectionLabel('일기 · ${entries.length}'),
                   if (entries.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
@@ -382,7 +386,7 @@ class DiaryTile extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(
                         children: [
-                          if (dayNo != null && dayNo >= 1) Text('DAY $dayNo', style: eyebrowStyle),
+                          if (dayNo != null && dayNo >= 1) Text('$dayNo일째', style: eyebrowFor('일')),
                           if (linked.isNotEmpty)
                             Flexible(
                               child: Text(

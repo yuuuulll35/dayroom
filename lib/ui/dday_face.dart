@@ -25,7 +25,7 @@ Color faceForeground(Dday d) {
 }
 
 Color faceBackground(Dday d, FaceSize size) =>
-    Color.alphaBlend(tint(d.color, size == FaceSize.card ? 0.26 : 0.22), size == FaceSize.card ? surface : paper);
+    Color.alphaBlend(tint(d.color, size == FaceSize.card ? 0.26 : 0.22), paper);
 
 TextStyle faceNumber(Dday d, double base, Color color) {
   final size = base * d.style.fontScale;
@@ -119,7 +119,7 @@ class DdayFace extends StatelessWidget {
         ? (d.mode == DdayMode.since && next.isNotEmpty
               ? '${next.first.label}까지 ${next.first.daysLeft}일'
               : dateFmt.format(d.date))
-        : '${d.mode == DdayMode.since ? 'SINCE' : 'UNTIL'} ${dateFmt.format(d.date)}';
+        : '${dateFmt.format(d.date)}${d.mode == DdayMode.since ? '부터' : '까지'}';
 
     final titleRow = Row(
       mainAxisSize: MainAxisSize.min,
@@ -151,7 +151,7 @@ class DdayFace extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: _card
                 ? captionStyle.copyWith(color: sub, shadows: shadows)
-                : eyebrowStyle.copyWith(color: sub, shadows: shadows),
+                : eyebrowFor(caption).copyWith(color: sub, shadows: shadows),
           ),
         ),
       ],

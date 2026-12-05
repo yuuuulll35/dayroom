@@ -81,7 +81,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('캐릭터 모습', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text('캐릭터 모습', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: ink, letterSpacing: -0.3)),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 8,
@@ -95,7 +95,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                         width: 52,
                         height: 52,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                        decoration: BoxDecoration(color: const Color(0xFFECE8E2), borderRadius: BorderRadius.circular(14)),
                         child: Text(e, style: const TextStyle(fontSize: 28)),
                       ),
                     ),
@@ -106,7 +106,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                       width: 52,
                       height: 52,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: const Color(0xFFECE8E2), borderRadius: BorderRadius.circular(14)),
                       child: const Icon(Icons.edit, color: muted),
                     ),
                   ),
@@ -174,7 +174,9 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           final dup = target().contains(text);
           return AlertDialog(
             actionsAlignment: MainAxisAlignment.center,
-            title: const Text('대사 추가'),
+            titlePadding: dialogTitlePadding,
+            contentPadding: dialogContentPadding,
+            title: const Text('대사 추가', textAlign: TextAlign.center),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,12 +261,14 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               ],
             ),
             actions: [
-              TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-              TextButton(
-                style: dialogConfirmStyle,
-                onPressed: text.isEmpty || dup ? null : () => Navigator.pop(ctx, text),
-                child: const Text('추가'),
-              ),
+              dialogButtons([
+                TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+                TextButton(
+                  style: dialogConfirmStyle,
+                  onPressed: text.isEmpty || dup ? null : () => Navigator.pop(ctx, text),
+                  child: const Text('추가'),
+                ),
+              ]),
             ],
           );
         },
@@ -332,11 +336,15 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         actionsAlignment: MainAxisAlignment.center,
+        titlePadding: dialogTitlePadding,
+        contentPadding: dialogContentPadding,
         title: Text('${c.name} 삭제', textAlign: TextAlign.center),
         content: const Text('대사와 알림 설정이 지워지고,\n살던 방은 빈 방이 돼요.\n되돌릴 수 없어요.', textAlign: TextAlign.center),
         actions: [
-          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
+          dialogButtons([
+            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+            TextButton(style: dialogDangerStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
+          ]),
         ],
       ),
     );
@@ -436,13 +444,15 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             const SizedBox(height: 12),
             Center(
               child: isMain
-                  ? const Chip(
-                      label: Text('대표 캐릭터'),
-                      avatar: Icon(Icons.star, size: 16, color: accent),
+                  ? OutlinedButton.icon(
+                      onPressed: null,
+                      style: OutlinedButton.styleFrom(disabledForegroundColor: ink),
+                      icon: const Icon(Icons.star, size: 16),
+                      label: const Text('대표 캐릭터'),
                     )
                   : OutlinedButton.icon(
                       onPressed: () => store.setMain(c.id),
-                      icon: const Icon(Icons.star_border, size: 18),
+                      icon: const Icon(Icons.star_border, size: 16),
                       label: const Text('대표로 설정'),
                     ),
             ),
@@ -845,7 +855,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _sendTest,
-                icon: const Icon(Icons.notifications_active_outlined),
+                icon: const Icon(Icons.notifications_active_outlined, size: 16),
                 label: const Text('지금 알림 하나 받아 보기'),
               ),
             ],

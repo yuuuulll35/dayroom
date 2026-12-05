@@ -33,11 +33,15 @@ Future<bool> confirmDiscard(BuildContext context) async {
     context: context,
     builder: (ctx) => AlertDialog(
       actionsAlignment: MainAxisAlignment.center,
+      titlePadding: dialogTitlePadding,
+      contentPadding: dialogContentPadding,
       title: const Text('작성 중인 내용이 있어요', textAlign: TextAlign.center),
       content: const Text('지금 나가면\n입력한 내용이 저장되지 않아요.', textAlign: TextAlign.center),
       actions: [
-        TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('계속 쓰기')),
-        TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('나가기')),
+        dialogButtons([
+          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('계속 쓰기')),
+          TextButton(style: dialogDangerStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('나가기')),
+        ]),
       ],
     ),
   );
@@ -52,26 +56,30 @@ Future<String?> askEmoji(BuildContext context) async {
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
         actionsAlignment: MainAxisAlignment.center,
-        title: const Text('이모지 입력'),
+        titlePadding: dialogTitlePadding,
+        contentPadding: dialogContentPadding,
+        title: const Text('이모지 입력', textAlign: TextAlign.center),
         content: TextField(
           controller: c,
           autofocus: true,
           decoration: InputDecoration(hintText: '예: 🧸', errorText: error),
         ),
         actions: [
-          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-          TextButton(
-            style: dialogConfirmStyle,
-            onPressed: () {
-              final e = singleEmoji(c.text);
-              if (e == null) {
-                setLocal(() => error = '이모지 하나를 넣어 주세요');
-                return;
-              }
-              Navigator.pop(ctx, e);
-            },
-            child: const Text('확인'),
-          ),
+          dialogButtons([
+            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+            TextButton(
+              style: dialogConfirmStyle,
+              onPressed: () {
+                final e = singleEmoji(c.text);
+                if (e == null) {
+                  setLocal(() => error = '이모지 하나를 넣어 주세요');
+                  return;
+                }
+                Navigator.pop(ctx, e);
+              },
+              child: const Text('확인'),
+            ),
+          ]),
         ],
       ),
     ),
@@ -226,9 +234,9 @@ Future<(String, String)?> showNewCharacterDialog(BuildContext context) {
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
         actionsAlignment: MainAxisAlignment.center,
-        backgroundColor: surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('새 캐릭터', style: TextStyle(fontWeight: FontWeight.w400)),
+        titlePadding: dialogTitlePadding,
+        contentPadding: dialogContentPadding,
+        title: const Text('새 캐릭터', textAlign: TextAlign.center),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -272,18 +280,20 @@ Future<(String, String)?> showNewCharacterDialog(BuildContext context) {
               ],
             ),
             const SizedBox(height: 12),
-            const Text('직접 첨부한 이미지는 캐릭터 탭에서 바꿀 수 있어요', style: captionStyle),
+            const Text('직접 첨부한 이미지는\n캐릭터 탭에서 바꿀 수 있어요', textAlign: TextAlign.center, style: captionStyle),
           ],
         ),
         actions: [
-          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-          TextButton(
-            style: dialogConfirmStyle,
-            onPressed: name.text.trim().isEmpty
-                ? null
-                : () => Navigator.pop(ctx, (clean(name.text, characterNameMax), emoji)),
-            child: const Text('만들기'),
-          ),
+          dialogButtons([
+            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+            TextButton(
+              style: dialogConfirmStyle,
+              onPressed: name.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, (clean(name.text, characterNameMax), emoji)),
+              child: const Text('만들기'),
+            ),
+          ]),
         ],
       ),
     ),
@@ -716,15 +726,31 @@ class EdgeButton extends StatelessWidget {
 
 final _pickedFmt = DateFormat('yyyy년 M월 d일 (E)', 'ko');
 
-ButtonStyle _dialogButton({bool strong = false}) => TextButton.styleFrom(
-  foregroundColor: strong ? ink : muted,
-  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-  minimumSize: const Size(64, 40),
-  textStyle: TextStyle(fontSize: 14, fontWeight: strong ? FontWeight.w600 : FontWeight.w500),
+const danger = Color(0xFFB8513D);
+
+ButtonStyle _dialogButton(Color bg, Color fg, {FontWeight weight = FontWeight.w600}) => TextButton.styleFrom(
+  foregroundColor: fg,
+  backgroundColor: bg,
+  disabledForegroundColor: paper,
+  disabledBackgroundColor: bg.withValues(alpha: 0.28),
+  padding: const EdgeInsets.symmetric(horizontal: 12),
+  minimumSize: const Size(96, 48),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  textStyle: TextStyle(fontSize: 15, fontWeight: weight, letterSpacing: -0.2),
 );
 
-final dialogCancelStyle = _dialogButton();
-final dialogConfirmStyle = _dialogButton(strong: true);
+final dialogCancelStyle = _dialogButton(const Color(0xFFEAE6E0), ink, weight: FontWeight.w500);
+final dialogConfirmStyle = _dialogButton(ink, paper);
+final dialogDangerStyle = _dialogButton(danger, paper);
+
+const dialogTitlePadding = EdgeInsets.fromLTRB(24, 28, 24, 0);
+const dialogContentPadding = EdgeInsets.fromLTRB(24, 10, 24, 24);
+
+Widget dialogButtons(List<Widget> buttons) => Row(
+  children: [
+    for (final (i, b) in buttons.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: b)],
+  ],
+);
 
 Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
   final first = DateTime(1900), last = DateTime(2200);
@@ -758,18 +784,14 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
                   onDateChanged: (d) => setLocal(() => picked = d),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-                    const SizedBox(width: 12),
-                    TextButton(
-                      style: dialogConfirmStyle,
-                      onPressed: () => Navigator.pop(ctx, dateOnly(picked)),
-                      child: const Text('확인'),
-                    ),
-                  ],
-                ),
+                dialogButtons([
+                  TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+                  TextButton(
+                    style: dialogConfirmStyle,
+                    onPressed: () => Navigator.pop(ctx, dateOnly(picked)),
+                    child: const Text('확인'),
+                  ),
+                ]),
               ],
             ),
           ),

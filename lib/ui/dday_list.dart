@@ -49,7 +49,7 @@ class DdayListPage extends StatelessWidget {
                 ),
               )
             else ...[
-              Text('${list.length} DAYS', style: eyebrowStyle),
+              Text('디데이 ${list.length}', style: eyebrowFor('디데이')),
               const SizedBox(height: 4),
               const Hairline(),
               for (final d in list) ...[

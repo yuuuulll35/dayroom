@@ -143,16 +143,16 @@ class _PersonaQuizPageState extends State<PersonaQuizPage> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Material(
-              color: surface,
-              borderRadius: BorderRadius.circular(16),
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 onTap: () => _answer(o.type),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: hairline),
                   ),
                   child: Text(o.text, style: const TextStyle(fontSize: 15, color: ink)),
@@ -203,8 +203,7 @@ class _PersonaQuizPageState extends State<PersonaQuizPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: hairline),
               ),
               child: Text(s, style: const TextStyle(fontSize: 15, color: ink)),
@@ -212,11 +211,7 @@ class _PersonaQuizPageState extends State<PersonaQuizPage> {
           ),
         const SizedBox(height: 24),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: ink,
-            foregroundColor: paper,
-            minimumSize: const Size.fromHeight(52),
-          ),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: () => Navigator.pop(context, (p.type, wing)),
           child: const Text('이 성격으로 정하기'),
         ),

@@ -160,11 +160,15 @@ class _DdayFormState extends State<DdayForm> {
       context: context,
       builder: (ctx) => AlertDialog(
         actionsAlignment: MainAxisAlignment.center,
+        titlePadding: dialogTitlePadding,
+        contentPadding: dialogContentPadding,
         title: const Text('목록에서 숨길까요?', textAlign: TextAlign.center),
         content: Text(text, textAlign: TextAlign.center),
         actions: [
-          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('숨기기')),
+          dialogButtons([
+            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+            TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('숨기기')),
+          ]),
         ],
       ),
     );
@@ -216,7 +220,7 @@ class _DdayFormState extends State<DdayForm> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text((widget.editing == null ? 'New day' : 'Edit').toUpperCase(), style: eyebrowStyle),
+              Text(widget.editing == null ? '디데이 추가' : '디데이 수정', style: eyebrowFor('디데이')),
               const SizedBox(height: 12),
               _LivePreview(
                 dday: _draft(),
@@ -576,14 +580,7 @@ class _DdayFormState extends State<DdayForm> {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                height: 54,
-                child: FilledButton(
-                  onPressed: canSave ? _save : null,
-                  child: const Text(
-                    '저장',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, letterSpacing: 0.5),
-                  ),
-                ),
+                child: FilledButton(onPressed: canSave ? _save : null, child: const Text('저장')),
               ),
             ],
           ),
@@ -878,7 +875,7 @@ class _CustomSwatch extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: custom ? Color(value!) : surface,
+              color: custom ? Color(value!) : paper,
               border: Border.all(color: hairline),
             ),
             child: custom ? null : const Icon(Icons.add, size: 14, color: muted),
@@ -931,7 +928,9 @@ Future<int?> pickColor(BuildContext context, int initial) {
 
         return AlertDialog(
           actionsAlignment: MainAxisAlignment.center,
-          title: const Text('색 고르기'),
+          titlePadding: dialogTitlePadding,
+          contentPadding: dialogContentPadding,
+          title: const Text('색 고르기', textAlign: TextAlign.center),
           content: SizedBox(
             width: 300,
             child: Column(
@@ -964,12 +963,14 @@ Future<int?> pickColor(BuildContext context, int initial) {
             ),
           ),
           actions: [
-            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-            TextButton(
-              style: dialogConfirmStyle,
-              onPressed: () => Navigator.pop(ctx, color.toARGB32()),
-              child: const Text('고르기'),
-            ),
+            dialogButtons([
+              TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+              TextButton(
+                style: dialogConfirmStyle,
+                onPressed: () => Navigator.pop(ctx, color.toARGB32()),
+                child: const Text('고르기'),
+              ),
+            ]),
           ],
         );
       },
