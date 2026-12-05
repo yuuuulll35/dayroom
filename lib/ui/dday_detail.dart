@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../dday_math.dart';
+import '../diary_lines.dart';
 import '../models.dart';
 import '../platform/local_image.dart';
 import 'common.dart';
@@ -31,7 +32,7 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('디데이를 삭제할까요?'),
-        content: const Text('이 디데이의 일기와 사진도 함께 삭제되고 되돌릴 수 없어요.'),
+        content: const Text('되돌릴 수 없어요. 연결된 일기는 지워지지 않고 일기 탭에 남아요.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
@@ -151,8 +152,8 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
       backgroundColor: paper,
       floatingActionButton: AddButton(
         heroTag: 'add-diary',
-        tooltip: '기록하기',
-        onPressed: () => openDiaryForm(context, ddayId: d.id),
+        tooltip: '일기 작성',
+        onPressed: () => openDiaryForm(context, ddayIds: [d.id]),
       ),
       body: CustomScrollView(
         slivers: [
@@ -194,7 +195,7 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
                     _TodayRow(
                       today: today,
                       wrote: wroteToday,
-                      onWrite: () => openDiaryForm(context, ddayId: d.id),
+                      onWrite: () => openDiaryForm(context, ddayIds: [d.id]),
                     ),
                   for (final (i, m) in tl.future.indexed)
                     m.daysLeft == 0
@@ -202,7 +203,7 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
                             today: today,
                             label: m.label,
                             wrote: wroteToday,
-                            onWrite: () => openDiaryForm(context, ddayId: d.id),
+                            onWrite: () => openDiaryForm(context, ddayIds: [d.id]),
                           )
                         : _TimelineRow(
                             m: m,
@@ -313,7 +314,7 @@ class _TodayRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(
-                  wrote ? '일기 완료' : '오늘 일기 쓰기 →',
+                  wrote ? '일기 완료' : '오늘 일기 작성 →',
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: 13,
@@ -332,16 +333,26 @@ class _TodayRow extends StatelessWidget {
 }
 
 class DiaryTile extends StatelessWidget {
-  const DiaryTile({super.key, required this.entry, required this.dday});
+  const DiaryTile({super.key, required this.entry, this.dday});
 
   final DiaryEntry entry;
-  final Dday dday;
+  final Dday? dday;
 
   @override
   Widget build(BuildContext context) {
-    final dayNo = dday.mode == DdayMode.since ? sinceCount(dday, entry.date) : null;
+    final room = dday;
+    final dayNo = room != null && room.mode == DdayMode.since ? sinceCount(room, entry.date) : null;
+    final store = AppScope.of(context);
+    final linked = room != null
+        ? const <String>[]
+        : [
+            for (final id in entry.ddayIds)
+              if (store.ddayById(id) case final d?) d.title,
+          ];
+    final moods = [for (final k in entry.moods) ?moodLabel(k)];
+    final reply = entry.reply;
     return InkWell(
-      onTap: () => openDiaryForm(context, ddayId: dday.id, editing: entry),
+      onTap: () => openDiaryForm(context, editing: entry),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: const BoxDecoration(
@@ -365,10 +376,27 @@ class DiaryTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (dayNo != null && dayNo >= 1)
+                  if ((dayNo != null && dayNo >= 1) || linked.isNotEmpty || moods.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
-                      child: Text('DAY $dayNo', style: eyebrowStyle),
+                      child: Row(
+                        children: [
+                          if (dayNo != null && dayNo >= 1) Text('DAY $dayNo', style: eyebrowStyle),
+                          if (linked.isNotEmpty)
+                            Flexible(
+                              child: Text(
+                                linked.join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: captionStyle,
+                              ),
+                            ),
+                          if (moods.isNotEmpty) ...[
+                            if ((dayNo != null && dayNo >= 1) || linked.isNotEmpty) const SizedBox(width: 8),
+                            Text(moods.join(' · '), style: captionStyle.copyWith(color: ink)),
+                          ],
+                        ],
+                      ),
                     ),
                   if (entry.text.isNotEmpty)
                     Text(
@@ -397,6 +425,10 @@ class DiaryTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ],
+                  if (reply != null) ...[
+                    const SizedBox(height: 12),
+                    Text('${reply.emoji} ${reply.name} · ${reply.text}', style: captionStyle.copyWith(height: 1.5)),
                   ],
                 ],
               ),

@@ -65,16 +65,19 @@ void main() {
     expect(File(iconPathFor(img)).existsSync(), isFalse);
   });
 
-  test('방을 지우면 배경 사진과 기록 사진이 모두 지워진다', () async {
+  test('방을 지우면 배경 사진은 지워지고, 일기와 일기 사진은 연결만 풀린 채 남는다', () async {
     final s = AppStore(tmp);
     final bg = File('${tmp.path}/bg.jpg')..writeAsStringSync('b');
     final ph = [for (var i = 0; i < 5; i++) File('${tmp.path}/p$i.jpg')..writeAsStringSync('$i')];
     await s.upsertDday(Dday(id: 'd', title: 't', date: DateTime(2020), photoPath: bg.path));
     await s.upsertDiary(
-      DiaryEntry(id: 'e', ddayId: 'd', date: DateTime(2020), text: '', photos: [for (final p in ph) p.path]),
+      DiaryEntry(id: 'e', ddayIds: ['d'], date: DateTime(2020), text: '', photos: [for (final p in ph) p.path]),
     );
     await s.deleteDday('d');
     expect(bg.existsSync(), isFalse);
+    expect(ph.every((p) => p.existsSync()), isTrue);
+    expect(s.diary.single.ddayIds, isEmpty);
+    await s.deleteDiary('e');
     expect(ph.every((p) => !p.existsSync()), isTrue);
   });
 }

@@ -53,7 +53,7 @@ AppStore seeded(Directory dir) {
   ];
   s.todos = [Todo(id: 't1', text: '아주 긴 할 일 ' * 8), Todo(id: 't2', text: '끝난 일', done: true)];
   s.diary = [
-    DiaryEntry(id: 'e1', ddayId: 'd0', date: DateTime(2026, 11, 27), text: '긴 기록 ' * 60, photos: ['/missing/a.jpg']),
+    DiaryEntry(id: 'e1', ddayIds: ['d0'], date: DateTime(2026, 11, 27), text: '긴 기록 ' * 60, photos: ['/missing/a.jpg']),
   ];
   return s;
 }
@@ -68,7 +68,7 @@ void main() {
     '방 상세': () => const DdayDetailPage(ddayId: 'd0'),
     '방 상세(캐릭터 없음)': () => const DdayDetailPage(ddayId: 'd3'),
     '디데이 수정': () => Scaffold(body: DdayForm(editing: null)),
-    '기록 쓰기': () => const DiaryForm(ddayId: 'd0'),
+    '기록 쓰기': () => const DiaryForm(ddayIds: ['d0']),
     '캐릭터 편집': () => const CharacterEditPage(characterId: 'c1'),
     '캐릭터 편집(대사 500개)': () => const CharacterEditPage(characterId: 'c3'),
     '대사 불러오기': () => const LineImportPage(characterId: 'c3'),

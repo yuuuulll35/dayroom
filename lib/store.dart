@@ -209,6 +209,10 @@ class AppStore extends ChangeNotifier {
       capNotifying();
       attendance = saved.attendance;
       hideNoticeSeen = saved.hideNoticeSeen;
+      final ids = {for (final d in ddays) d.id};
+      for (final e in diary) {
+        e.ddayIds.removeWhere((id) => !ids.contains(id));
+      }
     }
     loaded = true;
     notifyListeners();
@@ -301,11 +305,19 @@ class AppStore extends ChangeNotifier {
     return null;
   }
 
-  List<DiaryEntry> diaryFor(String ddayId) {
-    final list = diary.where((e) => e.ddayId == ddayId).toList();
-    list.sort((a, b) => b.date.compareTo(a.date));
+  List<DiaryEntry> _newestFirst(Iterable<DiaryEntry> entries) {
+    final order = {for (final (i, e) in diary.indexed) e.id: i};
+    final list = entries.toList();
+    list.sort((a, b) {
+      final d = b.date.compareTo(a.date);
+      return d != 0 ? d : (order[b.id] ?? 0).compareTo(order[a.id] ?? 0);
+    });
     return list;
   }
+
+  List<DiaryEntry> diaryFor(String ddayId) => _newestFirst(diary.where((e) => e.ddayIds.contains(ddayId)));
+
+  List<DiaryEntry> get sortedDiary => _newestFirst(diary);
 
   bool isAsleep(Character c) {
     final rooms = ddays.where((d) => d.characterId == c.id);
@@ -351,12 +363,9 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> deleteDday(String id) async {
-    for (final e in diary.where((e) => e.ddayId == id)) {
-      for (final p in e.photos) {
-        await _deleteFile(p);
-      }
+    for (final e in diary) {
+      e.ddayIds.remove(id);
     }
-    diary.removeWhere((e) => e.ddayId == id);
     await _deleteFile(ddayById(id)?.photoPath);
     final before = _asleepIds();
     ddays.removeWhere((d) => d.id == id);

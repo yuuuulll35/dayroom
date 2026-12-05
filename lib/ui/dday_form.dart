@@ -133,12 +133,7 @@ class _DdayFormState extends State<DdayForm> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
-    );
+    final picked = await pickDate(context, _date);
     if (picked != null) setState(() => _date = dateOnly(picked));
   }
 

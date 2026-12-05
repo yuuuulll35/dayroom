@@ -1,5 +1,6 @@
 import 'package:characters/characters.dart';
 
+import 'diary_lines.dart';
 import 'limits.dart';
 import 'persona.dart';
 
@@ -126,30 +127,75 @@ class DdayStyle {
   );
 }
 
+class DiaryReply {
+  const DiaryReply({required this.characterId, required this.name, required this.emoji, required this.text});
+
+  final String characterId;
+  final String name;
+  final String emoji;
+  final String text;
+
+  Map<String, dynamic> toJson() => {'characterId': characterId, 'name': name, 'emoji': emoji, 'text': text};
+
+  static DiaryReply? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final text = v['text'];
+    final id = v['characterId'];
+    if (text is! String || text.trim().isEmpty || id is! String) return null;
+    return DiaryReply(
+      characterId: id,
+      name: _text(v['name'], '캐릭터', characterNameMax),
+      emoji: v['emoji'] is String ? singleEmoji(v['emoji']) ?? '🐥' : '🐥',
+      text: _text(text, '', lineMax * 2),
+    );
+  }
+}
+
+final _moodKeys = {for (final m in diaryMoods) m.key};
+
 class DiaryEntry {
-  DiaryEntry({required this.id, required this.ddayId, required this.date, required this.text, List<String>? photos})
-    : photos = photos ?? [];
+  DiaryEntry({
+    required this.id,
+    required this.date,
+    required this.text,
+    List<String>? ddayIds,
+    List<String>? photos,
+    List<String>? moods,
+    this.reply,
+  }) : ddayIds = {...?ddayIds}.toList(),
+       photos = photos ?? [],
+       moods = {...?moods}.take(diaryMoodMax).toList();
 
   final String id;
-  final String ddayId;
   DateTime date;
   String text;
+  List<String> ddayIds;
   List<String> photos;
+  List<String> moods;
+  DiaryReply? reply;
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'ddayId': ddayId,
+    'ddayIds': ddayIds,
     'date': date.toIso8601String(),
     'text': text,
     'photos': photos,
+    'moods': moods,
+    if (reply != null) 'reply': reply!.toJson(),
   };
 
   factory DiaryEntry.fromJson(Map<String, dynamic> j) {
     final raw = j['text'] is String ? j['text'] as String : '';
     final chars = raw.characters;
+    final links = <String>[
+      if (j['ddayIds'] is List)
+        for (final id in j['ddayIds'] as List)
+          if (id is String && id.isNotEmpty) id,
+      if (j['ddayIds'] is! List && j['ddayId'] is String && (j['ddayId'] as String).isNotEmpty) j['ddayId'] as String,
+    ];
     return DiaryEntry(
       id: _req(j['id'], 'id'),
-      ddayId: _req(j['ddayId'], 'ddayId'),
+      ddayIds: links.toSet().toList(),
       date: dateOnly(_date(j['date']) ?? DateTime.now()),
       text: chars.length > diaryMax ? chars.take(diaryMax).toString() : raw,
       photos: j['photos'] is List
@@ -158,6 +204,13 @@ class DiaryEntry {
                 if (p is String && p.isNotEmpty) p,
             ]
           : <String>[],
+      moods: j['moods'] is List
+          ? {
+              for (final m in j['moods'] as List)
+                if (m is String && _moodKeys.contains(m)) m,
+            }.take(diaryMoodMax).toList()
+          : <String>[],
+      reply: DiaryReply.fromJson(j['reply']),
     );
   }
 }

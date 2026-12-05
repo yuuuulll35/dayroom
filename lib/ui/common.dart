@@ -586,7 +586,15 @@ class TogglePill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (selected) ...[const Icon(Icons.check, size: 14, color: paper), const SizedBox(width: 6)],
-              Text(label, style: TextStyle(fontSize: 13, color: selected ? paper : ink)),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: max(60, MediaQuery.sizeOf(context).width - 110)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: selected ? paper : ink),
+                ),
+              ),
             ],
           ),
         ),
@@ -699,4 +707,69 @@ class EdgeButton extends StatelessWidget {
       child: Text(label),
     );
   }
+}
+
+final _pickedFmt = DateFormat('yyyy년 M월 d일 (E)', 'ko');
+
+ButtonStyle _dialogButton({bool strong = false}) => TextButton.styleFrom(
+  foregroundColor: ink,
+  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+  minimumSize: const Size(72, 44),
+  textStyle: TextStyle(fontSize: 15, fontWeight: strong ? FontWeight.w600 : FontWeight.w400),
+);
+
+final dialogCancelStyle = _dialogButton();
+final dialogConfirmStyle = _dialogButton(strong: true);
+
+Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
+  final first = DateTime(1900), last = DateTime(2200);
+  var picked = initial.isBefore(first) ? first : (initial.isAfter(last) ? last : initial);
+  return showDialog<DateTime>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setLocal) => Dialog(
+        backgroundColor: paper,
+        surfaceTintColor: paper,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('날짜 선택', style: captionStyle),
+                const SizedBox(height: 6),
+                Text(_pickedFmt.format(picked), style: const TextStyle(fontSize: 22, color: ink, letterSpacing: -0.4)),
+                const SizedBox(height: 12),
+                const Hairline(),
+                const SizedBox(height: 8),
+                CalendarDatePicker(
+                  initialDate: picked,
+                  firstDate: first,
+                  lastDate: last,
+                  onDateChanged: (d) => setLocal(() => picked = d),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+                    const SizedBox(width: 12),
+                    TextButton(
+                      style: dialogConfirmStyle,
+                      onPressed: () => Navigator.pop(ctx, dateOnly(picked)),
+                      child: const Text('확인'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

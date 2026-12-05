@@ -34,7 +34,7 @@ AppStore bigStore(Directory dir, {int ddays = 300, int diary = 3000, int todos =
   ];
   s.diary = [
     for (var i = 0; i < diary; i++)
-      DiaryEntry(id: 'e$i', ddayId: 'd${i % ddays}', date: DateTime(2026, 1, 1 + i % 300), text: '기록 ' * 40),
+      DiaryEntry(id: 'e$i', ddayIds: ['d${i % ddays}'], date: DateTime(2026, 1, 1 + i % 300), text: '기록 ' * 40),
   ];
   s.todos = [for (var i = 0; i < todos; i++) Todo(id: 't$i', text: '할 일 $i', done: i.isOdd)];
   return s;

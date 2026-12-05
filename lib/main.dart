@@ -18,6 +18,7 @@ import 'ui/characters_page.dart';
 import 'ui/common.dart';
 import 'ui/dday_detail.dart';
 import 'ui/dday_list.dart';
+import 'ui/diary_page.dart';
 import 'ui/todo_page.dart';
 import 'ui/weather_badge.dart';
 
@@ -142,7 +143,7 @@ ThemeData appTheme() {
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: surface,
+      backgroundColor: paper,
       selectedColor: ink,
       side: const BorderSide(color: hairline),
       shape: const StadiumBorder(),
@@ -183,8 +184,17 @@ ThemeData appTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     bottomSheetTheme: const BottomSheetThemeData(backgroundColor: paper, surfaceTintColor: paper),
-    datePickerTheme: const DatePickerThemeData(backgroundColor: surface, surfaceTintColor: surface),
-    timePickerTheme: const TimePickerThemeData(backgroundColor: surface),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: surface,
+      cancelButtonStyle: dialogCancelStyle,
+      confirmButtonStyle: dialogConfirmStyle,
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: surface,
+      cancelButtonStyle: dialogCancelStyle,
+      confirmButtonStyle: dialogConfirmStyle,
+    ),
   );
 }
 
@@ -257,7 +267,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _tab, children: const [DdayListPage(), TodoPage(), CharactersPage()]),
+      body: IndexedStack(index: _tab, children: const [DdayListPage(), DiaryPage(), TodoPage(), CharactersPage()]),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           color: paper,
@@ -269,7 +279,7 @@ class _HomeShellState extends State<HomeShell> {
             height: 60,
             child: Row(
               children: [
-                for (final (i, label) in const ['디데이', '할 일', '캐릭터'].indexed)
+                for (final (i, label) in const ['디데이', '일기', '할 일', '캐릭터'].indexed)
                   Expanded(
                     child: Semantics(
                       button: true,

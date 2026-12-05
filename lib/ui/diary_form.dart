@@ -1,7 +1,11 @@
+import 'dart:math';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../diary_lines.dart';
+import '../diary_reply.dart';
 import '../limits.dart';
 import '../media.dart';
 import '../platform/local_image.dart';
@@ -9,18 +13,18 @@ import '../models.dart';
 import '../store.dart';
 import 'common.dart';
 
-Future<void> openDiaryForm(BuildContext context, {required String ddayId, DiaryEntry? editing}) {
+Future<void> openDiaryForm(BuildContext context, {List<String> ddayIds = const [], DiaryEntry? editing}) {
   return Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => DiaryForm(ddayId: ddayId, editing: editing),
+      builder: (_) => DiaryForm(ddayIds: ddayIds, editing: editing),
     ),
   );
 }
 
 class DiaryForm extends StatefulWidget {
-  const DiaryForm({super.key, required this.ddayId, this.editing});
+  const DiaryForm({super.key, this.ddayIds = const [], this.editing});
 
-  final String ddayId;
+  final List<String> ddayIds;
   final DiaryEntry? editing;
 
   @override
@@ -29,8 +33,13 @@ class DiaryForm extends StatefulWidget {
 
 class _DiaryFormState extends State<DiaryForm> {
   late final TextEditingController _text;
+  final _textScroll = ScrollController();
   late DateTime _date;
   late List<String> _photos;
+  late List<String> _moods;
+  late List<String> _links;
+  late final List<String> _initialMoods;
+  late final List<String> _initialLinks;
   late final String _initialText;
   late final DateTime _initialDate;
   late final List<String> _initialPhotos;
@@ -49,6 +58,10 @@ class _DiaryFormState extends State<DiaryForm> {
     _text = TextEditingController(text: e?.text ?? '');
     _date = e?.date ?? dateOnly(DateTime.now());
     _photos = [...?e?.photos];
+    _moods = [...?e?.moods];
+    _links = [...(e?.ddayIds ?? widget.ddayIds)];
+    _initialMoods = [..._moods];
+    _initialLinks = [..._links];
     _initialText = _text.text;
     _initialDate = _date;
     _initialPhotos = [..._photos];
@@ -62,6 +75,7 @@ class _DiaryFormState extends State<DiaryForm> {
       }
     }
     _text.dispose();
+    _textScroll.dispose();
     super.dispose();
   }
 
@@ -69,7 +83,25 @@ class _DiaryFormState extends State<DiaryForm> {
       _text.text != _initialText ||
       _date != _initialDate ||
       _photos.length != _initialPhotos.length ||
-      _photos.any((p) => !_initialPhotos.contains(p));
+      _photos.any((p) => !_initialPhotos.contains(p)) ||
+      !_sameSet(_moods, _initialMoods) ||
+      !_sameSet(_links, _initialLinks);
+
+  static bool _sameSet(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
+
+  void _toggleMood(String key) {
+    setState(() {
+      if (_moods.contains(key)) {
+        _moods.remove(key);
+      } else if (_moods.length >= diaryMoodMax) {
+        showNotice(context, '감정은 $diaryMoodMax개까지 고를 수 있어요.');
+      } else {
+        _moods.add(key);
+      }
+    });
+  }
+
+  void _toggleLink(String id) => setState(() => _links.contains(id) ? _links.remove(id) : _links.add(id));
 
   Future<void> _addPhotos() async {
     if (_preparing > 0) return;
@@ -112,12 +144,7 @@ class _DiaryFormState extends State<DiaryForm> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
-    );
+    final picked = await pickDate(context, _date);
     if (picked != null) setState(() => _date = dateOnly(picked));
   }
 
@@ -126,18 +153,27 @@ class _DiaryFormState extends State<DiaryForm> {
     setState(() => _saving = true);
     final store = AppScope.of(context);
     try {
-      await store.upsertDiary(
-        DiaryEntry(
-          id: widget.editing?.id ?? newId(),
-          ddayId: widget.ddayId,
-          date: _date,
-          text: _text.text.trim(),
-          photos: _photos,
-        ),
-        removedPhotos: _removed,
+      final old = widget.editing;
+      final entry = DiaryEntry(
+        id: old?.id ?? newId(),
+        ddayIds: [
+          for (final id in _links)
+            if (store.ddayById(id) != null) id,
+        ],
+        date: _date,
+        text: _text.text.trim(),
+        photos: _photos,
+        moods: [..._moods],
+        reply: old?.reply,
       );
+      final fresh = old == null || !_sameSet(_moods, _initialMoods);
+      if (fresh) entry.reply = makeDiaryReply(store, entry, DateTime.now(), Random());
+      await store.upsertDiary(entry, removedPhotos: _removed);
       _saved = true;
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      final r = entry.reply;
+      if (fresh && r != null) showNotice(context, '${r.emoji} ${r.name} · ${r.text}');
+      Navigator.pop(context);
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
@@ -166,9 +202,21 @@ class _DiaryFormState extends State<DiaryForm> {
     }
   }
 
+  static String _short(String t) {
+    final c = t.characters;
+    return c.length > 14 ? '${c.take(13)}…' : t;
+  }
+
+  List<Dday> _linkable(AppStore store) => [
+    for (final d in store.sortedDdays)
+      if (!d.hidden || _links.contains(d.id)) d,
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final canSave = !_saving && _preparing == 0 && (_text.text.trim().isNotEmpty || _photos.isNotEmpty);
+    final store = AppScope.of(context);
+    final canSave =
+        !_saving && _preparing == 0 && (_text.text.trim().isNotEmpty || _photos.isNotEmpty || _moods.isNotEmpty);
     return PopScope(
       canPop: !_dirty || _saved || _leaving,
       onPopInvokedWithResult: (didPop, _) async {
@@ -183,7 +231,7 @@ class _DiaryFormState extends State<DiaryForm> {
         appBar: AppBar(
           backgroundColor: paper,
           surfaceTintColor: paper,
-          title: Text(widget.editing == null ? '일기 쓰기' : '일기 수정'),
+          title: Text(widget.editing == null ? '일기 작성' : '일기 수정'),
           actions: [
             if (widget.editing != null) IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
             TextButton(onPressed: canSave ? _save : null, child: const Text('저장')),
@@ -201,23 +249,64 @@ class _DiaryFormState extends State<DiaryForm> {
                 onPressed: _pickDate,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            const Text('감정', style: captionStyle),
+            const SizedBox(height: 8),
+            ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    for (final (i, m) in diaryMoods.indexed) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      TogglePill(
+                        label: m.label,
+                        selected: _moods.contains(m.key),
+                        onChanged: (_) => _toggleMood(m.key),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Panel(
-              child: TextField(
-                controller: _text,
-                onChanged: (_) => setState(() {}),
-                autofocus: widget.editing == null,
-                minLines: 8,
-                maxLines: null,
-                maxLength: diaryMax,
-                buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
-                    currentLength > diaryMax - 300 ? Text('$currentLength / $maxLength', style: captionStyle) : null,
-                style: const TextStyle(height: 1.5),
-                decoration: const InputDecoration(
-                  hintText: '오늘은 어떤 하루였나요?',
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
+              child: ScrollConfiguration(
+                behavior: const _NoDefaultScrollbar(),
+                child: RawScrollbar(
+                  controller: _textScroll,
+                  thumbVisibility: true,
+                  thickness: 3,
+                  radius: const Radius.circular(3),
+                  thumbColor: muted.withValues(alpha: 0.45),
+                  crossAxisMargin: 0,
+                  mainAxisMargin: 4,
+                  child: TextField(
+                    controller: _text,
+                    scrollController: _textScroll,
+                    onChanged: (_) => setState(() {}),
+                    autofocus: widget.editing == null,
+                    minLines: 8,
+                    maxLines: 8,
+                    maxLength: diaryMax,
+                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) =>
+                        currentLength > diaryMax - 300
+                        ? Text('$currentLength / $maxLength', style: captionStyle)
+                        : null,
+                    style: const TextStyle(fontSize: 14, height: 1.7),
+                    decoration: const InputDecoration(
+                      hintText: '기억하고 싶은 오늘',
+                      hintStyle: TextStyle(fontSize: 13, height: 1.7, color: muted),
+                      contentPadding: EdgeInsets.only(right: 12),
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -288,7 +377,6 @@ class _DiaryFormState extends State<DiaryForm> {
                         width: 100,
                         height: 100,
                         decoration: BoxDecoration(
-                          color: surface,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: hairline),
                         ),
@@ -306,9 +394,33 @@ class _DiaryFormState extends State<DiaryForm> {
                   ),
               ],
             ),
+            if (_linkable(store).isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const Text('연결할 디데이', style: captionStyle),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final d in _linkable(store))
+                    TogglePill(
+                      label: '${d.emoji} ${_short(d.title)}',
+                      selected: _links.contains(d.id),
+                      onChanged: (_) => _toggleLink(d.id),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+class _NoDefaultScrollbar extends MaterialScrollBehavior {
+  const _NoDefaultScrollbar();
+
+  @override
+  Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) => child;
 }

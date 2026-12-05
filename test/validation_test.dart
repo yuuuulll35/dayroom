@@ -182,7 +182,7 @@ void main() {
     }
 
     testWidgets('기록 작성 중 뒤로 가면 확인을 묻고, 계속 쓰기면 남는다', (tester) async {
-      await pumpWith(tester, const DiaryForm(ddayId: 'd'));
+      await pumpWith(tester, const DiaryForm(ddayIds: ['d']));
       await tester.enterText(find.byType(TextField), '쓰는 중');
       await tester.pump();
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
@@ -200,7 +200,7 @@ void main() {
     });
 
     testWidgets('아무것도 안 쓴 기록은 바로 나간다', (tester) async {
-      await pumpWith(tester, const DiaryForm(ddayId: 'd'));
+      await pumpWith(tester, const DiaryForm(ddayIds: ['d']));
       tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
       await tester.pumpAndSettle();
       expect(find.text('작성 중인 내용이 있어요'), findsNothing);
