@@ -76,6 +76,15 @@ jobs:
           flutter build apk --release --build-name="$VERSION" --build-number="$VERSION_CODE"
           mv build/app/outputs/flutter-apk/app-release.apk "dayroom-$VERSION.apk"
 
+      - name: AAB 빌드 (구글 플레이용)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          flutter build appbundle --release --build-name="$VERSION" --build-number="$VERSION_CODE"
+          mv build/app/outputs/bundle/release/app-release.aab "dayroom-$VERSION.aab"
+
       - name: 서명 확인
         env:
           EXPECTED_CERT: c0169ff32b123e9c3318e74618cc97a440bdf10d19ec6971347984bafed23bb7
@@ -87,13 +96,21 @@ jobs:
             echo "::error::서명이 기존 앱과 달라요. 이대로 올리면 기존 앱에서 업데이트가 안 돼요. ($GOT)"
             exit 1
           fi
-          echo "서명 일치: $GOT"
+          echo "APK 서명 일치: $GOT"
+          AAB=$(keytool -printcert -jarfile "dayroom-$VERSION.aab" | grep -m1 'SHA256:' | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$AAB" != "$WANT" ]; then
+            echo "::error::AAB 서명이 기존 앱과 달라요. ($AAB)"
+            exit 1
+          fi
+          echo "AAB 서명 일치: $AAB"
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
-          files: dayroom-*.apk
+          files: |
+            dayroom-*.apk
+            dayroom-*.aab
           generate_release_notes: true
 
   web:

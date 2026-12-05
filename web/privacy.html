@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F5F3EF">
+  <title>dayroom 개인정보처리방침</title>
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <style>
+    :root { --ink: #1D1C1A; --paper: #F5F3EF; --muted: #8A847C; --line: #E4E0D9; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      letter-spacing: -0.01em; word-break: keep-all;
+    }
+    main { max-width: 640px; margin: 0 auto; padding: 48px 20px 72px; }
+    .eyebrow { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+    h1 { font-size: 28px; font-weight: 300; letter-spacing: -0.04em; margin: 0 0 8px; }
+    .lead { color: var(--muted); font-size: 14px; margin: 0 0 32px; }
+    section { border-top: 1px solid var(--line); padding: 22px 0 6px; }
+    h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+    p, li { margin: 0 0 10px; }
+    ul { padding-left: 18px; margin: 0 0 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { font-weight: 500; color: var(--muted); font-size: 12px; }
+    td:first-child { white-space: nowrap; }
+    a { color: var(--ink); }
+    footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">dayroom</p>
+  <h1>개인정보처리방침</h1>
+  <p class="lead">시행일 2026년 12월 5일</p>
+
+  <section>
+    <h2>요약</h2>
+    <p>dayroom은 회원가입이 없고, 개발자가 운영하는 서버로 개인정보를 보내지 않아요. 디데이, 일기, 사진, 할 일, 캐릭터 설정은 모두 사용자의 기기 안에만 저장되고, 개발자는 이 내용을 볼 수 없어요.</p>
+  </section>
+
+  <section>
+    <h2>기기 안에만 저장되는 정보</h2>
+    <table>
+      <tr><th>항목</th><th>쓰임</th></tr>
+      <tr><td>디데이 · 할 일</td><td>제목, 날짜, 꾸미기 설정을 목록과 위젯에 보여 줘요.</td></tr>
+      <tr><td>일기</td><td>본문, 감정, 연결한 디데이, 캐릭터 답장을 보여 줘요.</td></tr>
+      <tr><td>사진</td><td>사용자가 직접 고른 사진만 앱 저장공간에 복사해 배경이나 일기에 써요. 사진첩 전체에는 접근하지 않아요.</td></tr>
+      <tr><td>캐릭터 설정</td><td>이름, 부르는 이름, 성격, 직접 쓴 대사, 알림 시간을 기억해요.</td></tr>
+    </table>
+    <p>안드로이드의 기기 백업 기능이 켜져 있으면, 이 정보는 사용자의 Google 계정 백업에 함께 포함될 수 있어요. 이 백업은 Google이 관리하며 개발자는 볼 수 없어요.</p>
+  </section>
+
+  <section>
+    <h2>위치 정보</h2>
+    <p>날씨에 맞는 캐릭터 대사를 보여 주려고 <strong>대략적인 위치</strong> 권한을 요청해요. 정확한 위치는 요청하지 않아요.</p>
+    <ul>
+      <li>위치를 소수점 둘째 자리(약 1km 단위)로 줄인 뒤, 날씨 예보를 받기 위해 <a href="https://open-meteo.com/en/terms" rel="noopener">Open-Meteo</a> 날씨 서비스에 보내요.</li>
+      <li>위치는 날씨를 받는 데만 쓰고, 기기에 따로 저장하거나 개발자에게 보내지 않아요.</li>
+      <li>권한을 허용하지 않아도 앱을 쓸 수 있어요. 이 경우 서울 날씨를 기준으로 보여 줘요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>알림</h2>
+    <p>캐릭터 알림과 기념일 알림은 기기 안에서 예약되고 기기 안에서 울려요. 알림 내용은 외부로 보내지 않아요.</p>
+  </section>
+
+  <section>
+    <h2>광고 · 분석 · 제3자 제공</h2>
+    <p>광고, 사용 기록 분석, 오류 수집 도구를 넣지 않았어요. 위에 적은 날씨 조회 말고는 어떤 정보도 다른 회사나 사람에게 제공하지 않아요.</p>
+  </section>
+
+  <section>
+    <h2>정보 삭제</h2>
+    <p>앱 안에서 디데이, 일기, 캐릭터를 지우면 기기에서 바로 지워져요. 앱을 삭제하면 기기에 저장된 모든 정보가 함께 지워져요. 개발자가 따로 보관하는 정보는 없어요.</p>
+  </section>
+
+  <section>
+    <h2>아동의 개인정보</h2>
+    <p>dayroom은 만 14세 미만 아동을 대상으로 만든 앱이 아니며, 아동의 개인정보를 따로 수집하지 않아요.</p>
+  </section>
+
+  <section>
+    <h2>방침 변경</h2>
+    <p>이 방침이 바뀌면 이 페이지에 새 내용과 시행일을 올려요.</p>
+  </section>
+
+  <section>
+    <h2>문의</h2>
+    <p>개인정보 관련 문의: <a href="mailto:yuuuulll35@gmail.com">yuuuulll35@gmail.com</a></p>
+  </section>
+
+  <footer>dayroom · dayroom studio</footer>
+</main>
+</body>
+</html>

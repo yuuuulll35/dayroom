@@ -1,7 +1,7 @@
 import { sendPush } from './webpush.js';
 
 const COOKIE = 'dayroom_invite';
-const PUBLIC = new Set(['/manifest.json', '/favicon.png', '/push_sw.js']);
+const PUBLIC = new Set(['/manifest.json', '/favicon.png', '/push_sw.js', '/privacy', '/privacy.html']);
 const MAX_ITEMS = 300;
 const STALE_MS = 30 * 60 * 1000;
 
