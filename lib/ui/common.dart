@@ -32,11 +32,12 @@ Future<bool> confirmDiscard(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('작성 중인 내용이 있어요'),
-      content: const Text('지금 나가면 입력한 내용이 저장되지 않아요.'),
+      actionsAlignment: MainAxisAlignment.center,
+      title: const Text('작성 중인 내용이 있어요', textAlign: TextAlign.center),
+      content: const Text('지금 나가면\n입력한 내용이 저장되지 않아요.', textAlign: TextAlign.center),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('계속 쓰기')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('나가기')),
+        TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('계속 쓰기')),
+        TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('나가기')),
       ],
     ),
   );
@@ -50,6 +51,7 @@ Future<String?> askEmoji(BuildContext context) async {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
+        actionsAlignment: MainAxisAlignment.center,
         title: const Text('이모지 입력'),
         content: TextField(
           controller: c,
@@ -57,8 +59,9 @@ Future<String?> askEmoji(BuildContext context) async {
           decoration: InputDecoration(hintText: '예: 🧸', errorText: error),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
           TextButton(
+            style: dialogConfirmStyle,
             onPressed: () {
               final e = singleEmoji(c.text);
               if (e == null) {
@@ -222,6 +225,7 @@ Future<(String, String)?> showNewCharacterDialog(BuildContext context) {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
+        actionsAlignment: MainAxisAlignment.center,
         backgroundColor: surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('새 캐릭터', style: TextStyle(fontWeight: FontWeight.w400)),
@@ -272,8 +276,9 @@ Future<(String, String)?> showNewCharacterDialog(BuildContext context) {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
           TextButton(
+            style: dialogConfirmStyle,
             onPressed: name.text.trim().isEmpty
                 ? null
                 : () => Navigator.pop(ctx, (clean(name.text, characterNameMax), emoji)),
@@ -712,10 +717,10 @@ class EdgeButton extends StatelessWidget {
 final _pickedFmt = DateFormat('yyyy년 M월 d일 (E)', 'ko');
 
 ButtonStyle _dialogButton({bool strong = false}) => TextButton.styleFrom(
-  foregroundColor: ink,
-  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-  minimumSize: const Size(72, 44),
-  textStyle: TextStyle(fontSize: 15, fontWeight: strong ? FontWeight.w600 : FontWeight.w400),
+  foregroundColor: strong ? ink : muted,
+  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+  minimumSize: const Size(64, 40),
+  textStyle: TextStyle(fontSize: 14, fontWeight: strong ? FontWeight.w600 : FontWeight.w500),
 );
 
 final dialogCancelStyle = _dialogButton();
@@ -731,7 +736,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
         backgroundColor: paper,
         surfaceTintColor: paper,
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: SingleChildScrollView(
@@ -742,7 +747,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
               children: [
                 const Text('날짜 선택', style: captionStyle),
                 const SizedBox(height: 6),
-                Text(_pickedFmt.format(picked), style: const TextStyle(fontSize: 22, color: ink, letterSpacing: -0.4)),
+                Text(_pickedFmt.format(picked), style: const TextStyle(fontSize: 18, color: ink, letterSpacing: -0.3)),
                 const SizedBox(height: 12),
                 const Hairline(),
                 const SizedBox(height: 8),
@@ -754,7 +759,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
                 ),
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
                     const SizedBox(width: 12),

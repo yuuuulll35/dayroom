@@ -31,11 +31,12 @@ class _DdayDetailPageState extends State<DdayDetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('디데이를 삭제할까요?'),
-        content: const Text('되돌릴 수 없어요. 연결된 일기는 지워지지 않고 일기 탭에 남아요.'),
+        actionsAlignment: MainAxisAlignment.center,
+        title: const Text('디데이를 삭제할까요?', textAlign: TextAlign.center),
+        content: const Text('되돌릴 수 없어요.\n연결된 일기는 지워지지 않고\n일기 탭에 남아요.', textAlign: TextAlign.center),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
+          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+          TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
         ],
       ),
     );

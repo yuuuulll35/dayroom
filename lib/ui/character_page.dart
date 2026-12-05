@@ -128,7 +128,12 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     if (choice == 'photo') {
       final x = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
       if (x == null) return;
-      final problem = await store.setCharacterImage(_c(store), x.path, picked: x, makeIcon: kIsWeb ? null : makeIconThumb);
+      final problem = await store.setCharacterImage(
+        _c(store),
+        x.path,
+        picked: x,
+        makeIcon: kIsWeb ? null : makeIconThumb,
+      );
       if (problem != null && mounted) showNotice(context, problemText(problem));
       return;
     }
@@ -168,6 +173,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           final text = clean(c.text, lineMax);
           final dup = target().contains(text);
           return AlertDialog(
+            actionsAlignment: MainAxisAlignment.center,
             title: const Text('대사 추가'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -253,8 +259,9 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+              TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
               TextButton(
+                style: dialogConfirmStyle,
                 onPressed: text.isEmpty || dup ? null : () => Navigator.pop(ctx, text),
                 child: const Text('추가'),
               ),
@@ -324,11 +331,12 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${c.name} 삭제'),
-        content: const Text('이 캐릭터의 대사와 알림 설정이 지워지고, 살던 방은 빈 방이 돼요. 되돌릴 수 없어요.'),
+        actionsAlignment: MainAxisAlignment.center,
+        title: Text('${c.name} 삭제', textAlign: TextAlign.center),
+        content: const Text('대사와 알림 설정이 지워지고,\n살던 방은 빈 방이 돼요.\n되돌릴 수 없어요.', textAlign: TextAlign.center),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
+          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+          TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
         ],
       ),
     );

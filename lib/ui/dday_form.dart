@@ -150,20 +150,21 @@ class _DdayFormState extends State<DdayForm> {
         : store.ddays.where((d) => d.characterId == resident.id && d.id != selfId).toList();
     final sleeps = resident != null && others.every((d) => d.hidden);
     final text = [
-      '날짜는 계속 세지만, 목록과 기념일 알림에서 빠져요.\n숨긴 디데이는 목록 맨 아래 \'숨긴 디데이\'에서 다시 볼 수 있어요.',
+      '날짜는 계속 세지만,\n목록과 기념일 알림에서 빠져요.\n숨긴 디데이는 목록 맨 아래\n\'숨긴 디데이\'에서 다시 볼 수 있어요.',
       if (resident != null && sleeps)
-        '이 방에 사는 ${resident.name}도 잠들어서 알림과 대사를 보내지 않아요. 배고픔·심심함도 멈춰요.'
+        '이 방에 사는 ${resident.name}도 잠들어서\n알림과 대사를 보내지 않아요.\n배고픔·심심함도 멈춰요.'
       else if (resident != null)
-        '${topic(resident.name)} 다른 방에도 살고 있어서 계속 깨어 있어요.',
+        '${topic(resident.name)} 다른 방에도 살고 있어서\n계속 깨어 있어요.',
     ].join('\n\n');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('목록에서 숨길까요?'),
-        content: Text(text),
+        actionsAlignment: MainAxisAlignment.center,
+        title: const Text('목록에서 숨길까요?', textAlign: TextAlign.center),
+        content: Text(text, textAlign: TextAlign.center),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('숨기기')),
+          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+          TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('숨기기')),
         ],
       ),
     );
@@ -929,6 +930,7 @@ Future<int?> pickColor(BuildContext context, int initial) {
         }
 
         return AlertDialog(
+          actionsAlignment: MainAxisAlignment.center,
           title: const Text('색 고르기'),
           content: SizedBox(
             width: 300,
@@ -962,8 +964,12 @@ Future<int?> pickColor(BuildContext context, int initial) {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
-            TextButton(onPressed: () => Navigator.pop(ctx, color.toARGB32()), child: const Text('고르기')),
+            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+            TextButton(
+              style: dialogConfirmStyle,
+              onPressed: () => Navigator.pop(ctx, color.toARGB32()),
+              child: const Text('고르기'),
+            ),
           ],
         );
       },

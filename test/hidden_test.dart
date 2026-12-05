@@ -201,7 +201,7 @@ void main() {
       'a',
       setup: (s) => s.ddays.add(Dday(id: 'b', title: '또다른방', date: DateTime(2026, 1, 1), characterId: 'c')),
     );
-    expect(find.textContaining('모리는 다른 방에도 살고 있어서 계속 깨어 있어요'), findsOneWidget);
+    expect(find.textContaining('모리는 다른 방에도 살고 있어서'), findsOneWidget);
     expect(find.textContaining('잠들어서'), findsNothing);
   });
 

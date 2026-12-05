@@ -187,11 +187,12 @@ class _DiaryFormState extends State<DiaryForm> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('일기를 삭제할까요?'),
-        content: const Text('사진도 함께 삭제되고 되돌릴 수 없어요.'),
+        actionsAlignment: MainAxisAlignment.center,
+        title: const Text('일기를 삭제할까요?', textAlign: TextAlign.center),
+        content: const Text('사진도 함께 삭제되고\n되돌릴 수 없어요.', textAlign: TextAlign.center),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
+          TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+          TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('삭제')),
         ],
       ),
     );

@@ -81,11 +81,12 @@ class _LineImportPageState extends State<LineImportPage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('기존 대사를 지울까요?'),
-          content: Text('지금 있는 대사 ${lineCountOf(c)}개를 지우고 ${imp.total}개로 바꿔요.'),
+          actionsAlignment: MainAxisAlignment.center,
+          title: const Text('기존 대사를 지울까요?', textAlign: TextAlign.center),
+          content: Text('지금 있는 대사 ${lineCountOf(c)}개를 지우고\n${imp.total}개로 바꿔요.', textAlign: TextAlign.center),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('바꾸기')),
+            TextButton(style: dialogCancelStyle, onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
+            TextButton(style: dialogConfirmStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('바꾸기')),
           ],
         ),
       );

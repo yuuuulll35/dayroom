@@ -154,7 +154,7 @@ ThemeData appTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: ink,
-        textStyle: const TextStyle(fontWeight: FontWeight.w500),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -180,8 +180,19 @@ ThemeData appTheme() {
       checkColor: WidgetStateProperty.all(paper),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: paper,
+      surfaceTintColor: paper,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      titleTextStyle: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: ink,
+        height: 1.4,
+        letterSpacing: -0.2,
+      ),
+      contentTextStyle: const TextStyle(fontSize: 13, color: muted, height: 1.6),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
     ),
     bottomSheetTheme: const BottomSheetThemeData(backgroundColor: paper, surfaceTintColor: paper),
     datePickerTheme: DatePickerThemeData(
